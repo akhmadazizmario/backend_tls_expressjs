@@ -1,0 +1,13 @@
+# Folder yang diabaikan
+config/
+automate_email/
+utils/
+uploads/
+seeders/
+migrations/
+exports/
+
+# File yang diabaikan
+tlsiapp-firebase-adminsdk-fbsvc-9a4baefb5b.json
+.env
+package.json

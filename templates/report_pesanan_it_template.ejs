@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Pesanan IT</title>
+    <style>
+        body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 10px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 18px; }
+        .header p { margin: 5px 0; font-size: 12px; }
+        .table-container { width: 100%; border-collapse: collapse; }
+        .table-container th, .table-container td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .table-container th { background-color: #f2f2f2; font-weight: bold; }
+        .status-badge { display: inline-block; padding: 2px 5px; border-radius: 4px; color: white; }
+        .status-badge.menunggu { background-color: #ff9800; }
+        .status-badge.diproses { background-color: #2196f3; }
+        .status-badge.selesai { background-color: #4caf50; }
+        .status-badge.dibatalkan { background-color: #f44336; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Laporan Pesanan Barang IT</h1>
+        <% if (from && to) { %>
+            <p>Periode: <%= dayjs(from).format('DD/MM/YYYY') %> s/d <%= dayjs(to).format('DD/MM/YYYY') %></p>
+        <% } %>
+    </div>
+
+    <table class="table-container">
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Tanggal</th>
+                <th>Pemesan</th>
+                <th>Nama Barang</th>
+                <th>Qty</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% rows.forEach((row, index) => { %>
+                <tr>
+                    <td><%= index + 1 %></td>
+                    <td><%= dayjs(row.createdAt).format('DD/MM/YYYY HH:mm:ss') %></td>
+                    <td><%= row.user?.name || '-' %></td>
+                    <td><%= row.nama_barang || '-' %></td>
+                    <td><%= row.qty || 0 %></td>
+                    <td>
+                        <span class="status-badge <%= row.status %>"><%= row.status %></span>
+                    </td>
+                </tr>
+            <% }); %>
+        </tbody>
+    </table>
+</body>
+</html>
