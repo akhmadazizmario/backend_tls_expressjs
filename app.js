@@ -24,7 +24,7 @@ app.use(bodyParser.json({ limit: '50mb' }));
 
 app.use(cors({
   // origin: 'http://localhost:5173',
-   origin: ['http://localhost:5173', 'http://192.168.7.16', 'http://localhost:3001', 'http://192.168.7.16:8090', 'https://rekrutmen-pttlsi.my.id', 'http://192.168.8.88:8090', 'http://localhost:9001', 'http://192.168.8.88:5173'],
+   origin: ['http://localhost:5173'],
   credentials: true
 }));
 
@@ -311,7 +311,7 @@ cron.schedule('0 3 * * *', async () => {
 const io = new Server(server, {
   cors: {
     // origin: 'http://localhost:5173',
-     origin: ['http://localhost:5173', 'http://192.168.7.16', 'http://localhost:3001', 'http://192.168.7.16:8090', 'https://rekrutmen-pttlsi.my.id', 'http://192.168.8.88:8090', 'http://localhost:9001', 'http://192.168.8.88:5173'],
+     origin: ['http://localhost:5173'],
     methods: ['GET', 'POST', 'PUT', 'DELETE']
   }
 });
