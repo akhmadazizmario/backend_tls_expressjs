@@ -23,17 +23,17 @@ module.exports = {
   //   }
   // },
   async index(req, res) {
-  try {
-    const suratjalans = await Suratjalan.findAll({
-      include: { model: SuratjalanItem, as: 'items' },
-      order: [['created_at', 'DESC']],
-      limit: 10000, // Menambahkan limit 10.000 data
-    });
-    res.json(suratjalans);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-},
+    try {
+      const suratjalans = await Suratjalan.findAll({
+        include: { model: SuratjalanItem, as: 'items' },
+        order: [['created_at', 'DESC']],
+        limit: 5000, // Menambahkan limit 10.000 data
+      });
+      res.json(suratjalans);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
 
   // Detail suratjalan by id
   async show(req, res) {
@@ -148,16 +148,14 @@ module.exports = {
   },
 
 
-  // Fungsi ambil data surat jalan beserta items berdasarkan nomor surat
+// Fungsi ambil data surat jalan beserta items berdasarkan nomor surat
 // async exportMultiplePdf(req, res) {
 //   try {
 //     const { nomorsurat } = req.query;
 //     if (!nomorsurat) {
 //       return res.status(400).send('Parameter nomorsurat wajib diisi');
 //     }
-
 //     const nomorArray = nomorsurat.split(',').map(n => n.trim()).filter(Boolean);
-
 //     // Query pakai Sequelize, findAll dengan include items
 //     const suratJalanList = await Suratjalan.findAll({
 //       where: {
@@ -169,11 +167,9 @@ module.exports = {
 //       },
 //       order: [['tanggal', 'DESC']],
 //     });
-
 //     if (suratJalanList.length === 0) {
 //       return res.status(404).send('Data surat jalan tidak ditemukan');
 //     }
-
 //     // Render HTML seperti sebelumnya
 //     const html = `
 //     <html>
@@ -221,11 +217,9 @@ module.exports = {
 //             </td>
 //           </tr>
 //         </table>
-
 //         <div class="vehicle-info">
 //           No. Segel: ${sj.kendaraan} | Plat Nomor: ${sj.nopol}
 //         </div>
-
 //         <table class="items">
 //           <thead>
 //             <tr>
@@ -246,12 +240,10 @@ module.exports = {
 //             `).join('')}
 //           </tbody>
 //         </table>
-
 //         <div class="notes">
 //           <p>Ket : ${sj.keterangan || '-'}</p>
 //           <p>Cust Bond Nomor: ${sj.cust_bond_nomor || '-'}</p>
 //         </div>
-
 //         <div class="signature">
 //           <table class="signature-table">
 //             <tr>
@@ -264,14 +256,12 @@ module.exports = {
 //     </body>
 //     </html>
 //     `;
-
 //     // Generate PDF dengan Puppeteer
 //     const browser = await puppeteer.launch({
 //       args: ['--no-sandbox', '--disable-setuid-sandbox'],
 //     });
 //     const page = await browser.newPage();
 //     await page.setContent(html, { waitUntil: 'networkidle0' });
-
 //     const pdfBuffer = await page.pdf({
 //       width: '215.9mm',
 //       height: '139.7mm',
@@ -279,13 +269,10 @@ module.exports = {
 //       printBackground: true,
 //       margin: { top: '5mm', right: '5mm', bottom: '5mm', left: '5mm' },
 //     });
-
 //     await browser.close();
-
 //     res.setHeader('Content-Type', 'application/pdf');
 //     res.setHeader('Content-Disposition', 'attachment; filename=multiple_suratjalan.pdf');
 //     res.send(pdfBuffer);
-
 //   } catch (err) {
 //   console.error('PDF Generation Error:', err);
 //   res.status(500).json({
@@ -490,9 +477,6 @@ async searchNomor(req, res) {
   }
 },
 
-
-
-
 async getNomorSuratRiwayat(req, res) {
     try {
       const { query } = req.query;
@@ -612,6 +596,4 @@ async getNomorSuratRiwayat(req, res) {
       res.status(500).json({ error: error.message });
     }
   },
-
-
 };

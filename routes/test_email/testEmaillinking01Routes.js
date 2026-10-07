@@ -23,12 +23,17 @@ router.post(
       const txtPeriode = req.body.periode || "Semua Periode";
 
       await transporter.sendMail({
-        from: `"PT. TRI LESTARI SANDANG INDUSTRI - Linking Report" <${process.env.GMAIL_FROM_ADDRESS}>`,
+        from: `"REMINDER REPORT LINKING PT. TRI LESTARI SANDANG INDUSTRI - Linking Report" <${process.env.GMAIL_FROM_ADDRESS}>`,
 
-        to: "aziz.m@tlsi.co.id",
-        //to: "langel@tlsi.co.id",
+        //to: "teguh.p@tlsi.co.id",
+        to: "langel@tlsi.co.id",
         //cc: [ "aziz.m@tlsi.co.id"],
-        //cc: [ "target@tlsi.co.id", "anggun.ppc@tlsi.co.id", "teguh.p@tlsi.co.id", "aziz.m@tlsi.co.id", "firda.ppc@tlsi.co.id", "admlinkingc@tlsi.co.id", "andres.ppc@tlsi.co.id"],
+        cc: [ "target@tlsi.co.id", "anggun.ppc@tlsi.co.id", 
+          "teguh.p@tlsi.co.id", "aziz.m@tlsi.co.id", 
+          "firda.ppc@tlsi.co.id", "admlinkingc@tlsi.co.id", 
+          "admlinkingd@tlsi.co.id", "admlinking@tlsi.co.id", 
+          "andres.ppc@tlsi.co.id", "rizza.ppc@tlsi.co.id",
+          "nendya.putra@tlsi.co.id"],
 
         // Menggunakan variabel txtPeriode yang baru
         subject: `Linking Production Report - ${txtPeriode}`,

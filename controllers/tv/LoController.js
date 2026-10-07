@@ -18,7 +18,8 @@ async function getAllData() {
     const result = await pool.request()
         .input("sDate", sql.Date, today)
         .input("pDeptID", sql.Int, 10264)
-        .query("EXEC ltx_Sp_Target_Day @sDate, @pDeptID");
+        //.query("EXEC ltx_Sp_Target_Day @sDate, @pDeptID");
+        .query("EXEXC tlsCOBA1_test_sp_Target_Day_04022026 @sDate, @pDeptID");
 
     let data = result.recordset || [];
 
@@ -145,7 +146,8 @@ exports.getLast5DaysFinish = async (req, res) => {
       const query = await pool.request()
         .input("sDate", sql.Date, sDate)
         .input("pDeptID", sql.Int, deptID)
-        .execute("ltx_Sp_Target_Day");
+        //.execute("ltx_Sp_Target_Day");
+        .execute("tlsCOBA1_test_sp_Target_Day_04022026");
 
       const rows = query.recordset || [];
 
@@ -228,7 +230,7 @@ exports.getSummaryAllLines = async (req, res) => {
             .input("pGroup", sql.VarChar, pGroup)
             .input("sbDate", sql.VarChar, sbDate)
             .input("seDate", sql.VarChar, seDate)
-            .execute("ltx_Sp_Target_Person12");
+            .execute("ltx_Sp_Target_Person");
 
         const data = result.recordset || [];
 
@@ -236,10 +238,11 @@ exports.getSummaryAllLines = async (req, res) => {
         // DAFTAR LINE VALID
         // =============================================
         const allowedLines = [
-            "LINE L.O A01", "LINE L.O A02", "LINE L.O A03","LINE L.O A04", "LINE L.O A05", "LINE L.O A06", "LINE L.O A07",
-            "LINE L.O A08", "LINE L.O A09", "LINE L.O A10",
-            "LINE L.O B01", "LINE L.O B02", "LINE L.O B03", "LINE L.O B04", "LINE L.O B05", "LINE L.O B06", "LINE L.O B07",
-            "LINE L.O B08", "LINE L.O B09", "LINE L.O B10"
+            "LINE L.O A", "LINE L.O B", "LINE L.O D",
+            "LINE L.O E", "LINE L.O F", "LINE L.O G",
+            "LINE L.O H", "LINE L.O I", "LINE L.O J",
+            "LINE L.O K", "LINE L.O L", "LINE L.O M",
+            "LINE L.O N", "LINE L.O O", "LINE L.O P",
         ];
 
         // =============================================

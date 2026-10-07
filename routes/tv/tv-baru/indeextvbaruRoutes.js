@@ -12,17 +12,17 @@ router.get("/target3jam-linking", controller.getLinkingReport);
 router.get("/under50linking", controller.getLinkingWarning);
 router.get("/linkingreport", controller.getLinkingReport2);
 
-// SULAM
+// Sontex
 router.get("/target3jam-sontex", controller3.getSontexReport);
 router.get("/under50sontex", controller3.getSontexWarning);
 router.get("/sontexreport", controller3.getSontexReport2);
 
-// SULAM
+// Sulam
 router.get("/target3jam-sulam", controller2.getSulamReport);
 router.get("/under50sulam", controller2.getSulamWarning);
 router.get("/sulamreport", controller2.getSulamReport2);
 
-// SULAM
+// Sewinglo
 router.get("/target3jam-sewinglo", controller4.getSewingloReport);
 router.get("/under50sewinglo", controller4.getSewingloWarning);
 router.get("/sewingloreport", controller4.getSewingloReport2);

@@ -14,8 +14,11 @@ router.put("/karyawan/:xNO/ttd", employeeController.updateEmployeeSignature);
 
 // employeeRoutes.js — tambahan
 router.get("/karyawan/:xNO/preview", employeeController.getContractPreview);
+router.get("/view-file", employeeController.viewContractFile);
 router.post("/karyawan/:xNO/submit", employeeController.submitSignedContract);
 
 router.get("/download-all", employeeController.downloadAllContracts);
+
+router.get("/export-excel", employeeController.exportSignedReportExcel)
 
 module.exports = router;

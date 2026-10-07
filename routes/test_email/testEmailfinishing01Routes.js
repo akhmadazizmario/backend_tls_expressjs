@@ -27,25 +27,27 @@ router.post(
       }
 
       await transporter.sendMail({
-        from: `"PT. TRI LESTARI SANDANG INDUSTRI - Finishing Report" <${process.env.GMAIL_FROM_ADDRESS}>`,
+        from: `"REMINDER REPORT ALL FINISHING PT. TRI LESTARI SANDANG INDUSTRI - Finishing Report" <${process.env.GMAIL_FROM_ADDRESS}>`,
 
-        to: "aziz.m@tlsi.co.id",
-        //to: "langel@tlsi.co.id",
+        //to: "aziz.m@tlsi.co.id",
+        to: "langel@tlsi.co.id",
+
+        // cc: [
+        //   "aziz.m@tlsi.co.id"
+        // ],
 
         cc: [
-          "teguh.p@tlsi.co.id"
+         "target@tlsi.co.id",
+         "anggun.ppc@tlsi.co.id",
+         "teguh.p@tlsi.co.id",
+         "aziz.m@tlsi.co.id",
+         "firda.ppc@tlsi.co.id",
+         "adm.finishing@tlsi.co.id",
+         "admfinishingb@tlsi.co.id",
+         "andres.ppc@tlsi.co.id",
+         "rizza.ppc@tlsi.co.id",
+         "nendya.putra@tlsi.co.id"
         ],
-
-        //cc: [
-        //  "target@tlsi.co.id",
-        //  "anggun.ppc@tlsi.co.id",
-        //  "teguh.p@tlsi.co.id",
-        //  "aziz.m@tlsi.co.id",
-        //  "firda.ppc@tlsi.co.id",
-        //  "adm.finishing@tlsi.co.id",
-        //  "admfinishingb@tlsi.co.id",
-        //  "andres.ppc@tlsi.co.id"
-        //],
 
         subject: `Finishing Production Report - ${txtPeriode}`,
 

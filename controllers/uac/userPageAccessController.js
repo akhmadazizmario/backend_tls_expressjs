@@ -58,15 +58,29 @@ exports.updateAccess = async (req, res) => {
     });
 
     if (existing) {
-      // 🔁 UPDATE (sudah pernah ada)
       await existing.update({ can_access });
     } else {
-      // ➕ CREATE (pertama kali dicentang)
       await UserPageAccess.create({
         nopegawai,
         page_id,
         can_access
       });
+    }
+
+    // ===================================================
+    // 🔥 KIRIM AKSES TERBARU VIA SOCKET.IO REALTIME
+    // ===================================================
+    const user = await User.findOne({ where: { nopegawai } });
+    if (user) {
+      const access = await UserPageAccess.findAll({
+        where: { nopegawai, can_access: true },
+        include: [{ model: Page, attributes: ['code'] }]
+      });
+      const pages = access.map(a => a.Page.code);
+
+      const io = req.app.get('io');
+      console.log(`[SOCKET UAC] Emitting ke room user_${user.id}:`, pages);
+      io.to(`user_${user.id}`).emit('uac_updated', { pages });
     }
 
     res.json({ success: true });
@@ -76,46 +90,25 @@ exports.updateAccess = async (req, res) => {
   }
 };
 
-
 exports.massUpdate = async (req, res) => {
   const { nopegawai, can_access } = req.body;
 
   try {
-
     await sequelize.transaction(async (t) => {
+      const allPages = await Page.findAll({ attributes: ['id'], transaction: t });
+      const existingAccess = await UserPageAccess.findAll({ where: { nopegawai }, transaction: t });
 
-      // 🔹 Ambil semua halaman
-      const allPages = await Page.findAll({
-        attributes: ['id'],
-        transaction: t
-      });
-
-      // 🔹 Ambil semua access existing user
-      const existingAccess = await UserPageAccess.findAll({
-        where: { nopegawai },
-        transaction: t
-      });
-
-      // 🔹 Mapping biar cepat lookup
       const accessMap = {};
-      existingAccess.forEach(a => {
-        accessMap[a.page_id] = a;
-      });
+      existingAccess.forEach(a => { accessMap[a.page_id] = a; });
 
       const bulkCreate = [];
       const bulkUpdate = [];
 
       for (const page of allPages) {
-
         const existing = accessMap[page.id];
-
         if (existing) {
-          // 🔁 UPDATE
-          bulkUpdate.push(
-            existing.update({ can_access }, { transaction: t })
-          );
+          bulkUpdate.push(existing.update({ can_access }, { transaction: t }));
         } else {
-          // ➕ CREATE
           bulkCreate.push({
             nopegawai,
             page_id: page.id,
@@ -126,15 +119,25 @@ exports.massUpdate = async (req, res) => {
         }
       }
 
-      if (bulkCreate.length > 0) {
-        await UserPageAccess.bulkCreate(bulkCreate, { transaction: t });
-      }
-
-      if (bulkUpdate.length > 0) {
-        await Promise.all(bulkUpdate);
-      }
-
+      if (bulkCreate.length > 0) await UserPageAccess.bulkCreate(bulkCreate, { transaction: t });
+      if (bulkUpdate.length > 0) await Promise.all(bulkUpdate);
     });
+
+    // ===================================================
+    // 🔥 KIRIM AKSES TERBARU VIA SOCKET.IO REALTIME
+    // ===================================================
+    const user = await User.findOne({ where: { nopegawai } });
+    if (user) {
+      const access = await UserPageAccess.findAll({
+        where: { nopegawai, can_access: true },
+        include: [{ model: Page, attributes: ['code'] }]
+      });
+      const pages = access.map(a => a.Page.code);
+
+      const io = req.app.get('io');
+      console.log(`[SOCKET UAC] Mass update emitting ke room user_${user.id}:`, pages);
+      io.to(`user_${user.id}`).emit('uac_updated', { pages });
+    }
 
     res.json({
       success: true,

@@ -34,7 +34,6 @@ router.get('/:id', controller.getGalleryById);
 
 // ADMIN
 router.post('/', upload.single('image'), controller.createGallery);
-router.put("/:id", upload.single("image"), controller.updateGallery);
 router.delete('/:id', controller.deleteGallery);
 
 module.exports = router;

@@ -14,7 +14,6 @@ router.get("/:id", pkbDownloadController.getById);
 
 // POST tambah data
 router.post("/", pkbDownloadController.create);
-router.post("/validate-nik", pkbDownloadController.validateNik);
 
 // PUT update data
 router.put("/:id", pkbDownloadController.update);

@@ -49,6 +49,8 @@ const upload = multer({
 // Export single pelamar ke PDF
 router.get("/export-pdf/:id", controller.exportSinglePelamarPdf);
 router.get("/export-excel", controller.exportPelamarExcel);
+// Export pelamar yang pernah kerja di TLS -> ZIP (Excel + PDF lamaran tiap orang)
+router.get("/export-tls-zip", controller.exportPelamarTlsZip);
 
 // Routes CRUD
 router.get('/', controller.getAllPelamar);
@@ -57,5 +59,7 @@ router.post('/', upload.single('dokumen_tambahan'), controller.createPelamar);
 router.put('/:id', upload.single('dokumen_tambahan'), controller.updatePelamar);
 router.delete('/:id', controller.deletePelamar);
 router.delete("/pelamar/mass-delete", controller.deletePelamarMassal);
+// Hapus massal berdasarkan status pengalaman kerja di TLS ("Ya" / "Tidak")
+router.delete("/pelamar/mass-delete-tls-status", controller.deletePelamarByTlsStatus);
 
 module.exports = router;

@@ -14,7 +14,8 @@ async function getAllData() {
     const result = await pool.request()
         .input("sDate", sql.Date, today)
         .input("pDeptID", sql.Int, deptID)
-        .execute("ltx_Sp_Target_Day");
+        //.execute("ltx_Sp_Target_Day");
+        .execute("tlsCOBA1_test_sp_Target_Day_04022026");
 
     let data = result.recordset || [];
 
@@ -134,7 +135,8 @@ exports.getLast5DaysFinish = async (req, res) => {
             const query = await pool.request()
                 .input("sDate", sql.Date, sDate)
                 .input("pDeptID", sql.Int, deptID)
-                .execute("ltx_Sp_Target_Day");
+                //.execute("ltx_Sp_Target_Day");
+                .execute("tlsCOBA1_test_sp_Target_Day_04022026");
 
             let rows = query.recordset || [];
 
@@ -310,7 +312,7 @@ exports.getSummaryAllLines = async (req, res) => {
             .input("seDate", sql.VarChar, seDate)
             .input("pGroup", sql.VarChar, pGroup)
             .input("pDeptID", sql.Int, pDeptID)
-            .execute("ltx_Sp_Target_Person12");
+            .execute("ltx_Sp_Target_Person");
 
         const data = result.recordset || [];
 

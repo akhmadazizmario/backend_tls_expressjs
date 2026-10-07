@@ -192,57 +192,6 @@ const getReceiveData = async (req, res) => {
   }
 };
 
-// const getSummaryLine = async (req, res) => {
-//   try {
-//     // Ambil parameter pDate dari query string, default ke hari ini
-//     const pDate = req.query.pDate || new Date().toISOString().split('T')[0];
-
-//     const pool = await poolPromise;
-//     const result = await pool.request()
-//       .input('pDate', sql.Date, pDate) // Pastikan variabel pDate ada nilainya
-//       .query(`EXEC [dbo].[tls_target_report_finishing_20260511] @pDate;`);
-
-//     const filteredData = result.recordset.map(item => ({
-//       xPOPrefix: item.xPOPrefix,
-//       xMarkPrefix: item.xMarkPrefix,
-//       xMark: item.xMark,
-//       pl: item.pl, 
-//       xDateTime: item.xDateTime,
-//       total_linkingP: item.total_linkingP,
-//       akum_linkingP: item.akum_linkingP,
-//       total_lo: item.total_lo,
-//       total_steam: item.total_steam,
-//       total_soom: item.total_soom,
-//       total_sewing: item.total_sewing,
-//       total_sulam: item.total_sulam,
-//       total_cbs: item.total_cbs,
-//       total_cbshgs: item.total_cbshgs,
-//       total_qclampu: item.total_qclampu,
-//       total_stik: item.total_stik,
-//       total_stkb: item.total_stkb,
-//       total_sontexsoom: item.total_sontexsoom,
-//       total_kirim: item.total_kirim,
-//       akum_lo: item.akum_lo,
-//       akum_steam: item.akum_steam,
-//       akum_soom: item.akum_soom,
-//       akum_sewing: item.akum_sewing,
-//       akum_sulam: item.akum_sulam,
-//       akum_cbs: item.akum_cbs,
-//       akum_cbshgs: item.akum_cbshgs,
-//       akum_qclampu: item.akum_qclampu,
-//       akum_stik: item.akum_stik,
-//       akum_stkb: item.akum_stkb,
-//       akum_sontexsoom: item.akum_sontexsoom,
-//       akum_kirim: item.akum_kirim
-//     }));
-
-//     res.json({ status: "success", data: filteredData });
-//   } catch (err) {
-//     res.status(500).json({ status: "error", message: err.message });
-//   }
-// };
-
-// Ganti fungsi getLainLainData yang lama dengan ini:
 const getLainLainData = async (req, res) => {
   try {
     // 1. Ambil pDate dari query string (sama seperti getSummaryLine)
@@ -271,758 +220,6 @@ const getLainLainData = async (req, res) => {
   }
 };
 
-// const getSummaryLine = async (req, res) => {
-//   try {
-//     // Ambil parameter pDate dari query string, default ke hari ini
-//     const pDate = req.query.pDate || new Date().toISOString().split('T')[0];
-//     const pool = await poolPromise;
-
-//     // 1. Eksekusi keempat SP secara paralel untuk efisiensi performa
-//     const [resUtama, resAkum, resTerima, resOrder, resLinking, resKirim, resSontex] = await Promise.all([
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_total_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Terima_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_OrderQTY_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Linking_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Kirim_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_SONTEX_20260516] @pDate;`),
-//     ]);
-
-//     const dataUtama = resUtama.recordset;
-//     const dataAkum = resAkum.recordset;
-//     const dataTerima = resTerima.recordset;
-//     const dataOrder = resOrder.recordset;
-//     const dataLinking = resLinking.recordset;
-//     const dataKirim = resKirim.recordset;
-//     const dataSontex = resSontex.recordset;
-
-//     // 2. Buat Map/Dictionary untuk data pendukung supaya proses pencarian (lookup) O(1)
-//     const terimaMap = new Map();
-//     dataTerima.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       terimaMap.set(key, item);
-//     });
-
-//     const AkumMap = new Map();
-//     dataAkum.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       AkumMap.set(key, item);
-//     });
-
-//     const orderMap = new Map();
-//     dataOrder.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       orderMap.set(key, item);
-//     });
-
-//     const linkingMap = new Map();
-//     dataLinking.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       linkingMap.set(key, item);
-//     });
-
-//     const kirimMap = new Map();
-//     dataKirim.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       kirimMap.set(key, item);
-//     });
-
-//     const sontexMap = new Map();
-//     dataSontex.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       sontexMap.set(key, item);
-//     });
-
-//     // 3. Gabungkan (Merge) data tambahan ke dalam Array data Utama
-//     const filteredData = dataUtama.map(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-      
-//       // Ambil data pendukung berdasarkan key jika ada
-//       const matchAkum = AkumMap.get(key);
-//       const matchTerima = terimaMap.get(key);
-//       const matchOrder = orderMap.get(key);
-//       const matchLinking = linkingMap.get(key);
-//       const matchKirim = kirimMap.get(key);
-//       const matchSontex = sontexMap.get(key);
-
-//       return {
-//         xPOPrefix: item.xPOPrefix,
-//         xMarkPrefix: item.xMarkPrefix,
-//         xMark: item.xMark,
-//         xDateTime: item.xDateTime,
-//         pl: item.pl,
-        
-//         // pls diambil dari SP Linking, jika tidak ada baru pakai dari SP Utama (atau default ke 0)
-//         //pl: matchLinking ? matchLinking.pl : 0, 
-
-//         // Data Tambahan dari SP Terima
-//         total_terima: matchTerima ? matchTerima.total_terima : 0,
-//         akum_terima: matchTerima ? matchTerima.akum_terima : 0,
-
-//         // Data Tambahan dari SP Order QTY
-//         order_qty: matchOrder ? matchOrder.order_qty : 0,
-
-//         // Data yang sekarang diambil dari SP Linking (Sesuai Request)
-//         total_linkingP: matchLinking ? matchLinking.total_linkingP : 0,
-//         //total_linkingP: item.total_linkingP,
-//         akum_linkingP: matchLinking ? matchLinking.akum_linkingP : 0,
-
-//         // Sisa Data Asli dari SP Utama
-//         total_lo: item.total_lo,
-//         total_steam: item.total_steam,
-//         total_soom: item.total_soom,
-//         total_sewing: item.total_sewing,
-//         total_sulam: item.total_sulam,
-//         total_cbs: item.total_cbs,
-//         total_cbshgs: item.total_cbshgs,
-//         total_qclampu: item.total_qclampu,
-//         //pecahan qc lampu
-//         total_qclampubs: item.total_qclampubs,
-//         total_qclampulb: item.total_qclampulb,
-//         ///
-//         total_stik: item.total_stik,
-//         total_stkb: item.total_stkb,
-//         total_sontexsoom: item.total_sontexsoom,
-//         total_kirim: item.total_kirim,
-//         total_lokea1: item.total_lokea1,
-// 	      total_sontekkea1: item.total_sontekkea1,
-// 	      total_linkingkea1: item.total_linkingkea1,
-// 	      total_lampukea1: item.total_lampukea1,
-// 	      total_sulamkea1: item.total_sulamkea1,
-//         //total_kirim:  matchKirim ? matchKirim.total_kirim : 0,
-
-//         akum_lo: matchAkum ? matchAkum.akum_lo : 0,
-//         akum_steam: matchAkum ? matchAkum.akum_steam : 0,
-//         akum_soom: matchAkum ? matchAkum.akum_soom : 0,
-//         akum_sewing: matchAkum ? matchAkum.akum_sewing : 0,
-//         akum_sulam: matchAkum ? matchAkum.akum_sulam : 0,
-//         akum_cbs: matchAkum ? matchAkum.akum_cbs : 0,
-//         akum_cbshgs: matchAkum ? matchAkum.akum_cbshgs : 0,
-//         akum_qclampu: matchAkum ? matchAkum.akum_qclampu : 0,
-//         // pecahan qc lampu untuk index
-//         akum_qclampubs: matchAkum ? matchAkum.akum_qclampubs : 0,
-//         akum_qclampulb: matchAkum ? matchAkum.akum_qclampulb : 0,
-//         //
-//         akum_stik: matchSontex ? matchSontex.akum_stik : 0,
-//         akum_stkb: matchSontex ? matchSontex.akum_stkb : 0,
-//         akum_sontexsoom: matchSontex ? matchSontex.akum_sontexsoom : 0,
-
-//         // akum_lo: item.akum_lo,
-//         // akum_steam: item.akum_steam,
-//         // akum_soom: item.akum_soom,
-//         // akum_sewing: item.akum_sewing,
-//         // akum_sulam: item.akum_sulam,
-//         // akum_cbs: item.akum_cbs,
-//         // akum_cbshgs: item.akum_cbshgs,
-//         // akum_qclampu: item.akum_qclampu,
-//         // akum_stik: item.akum_stik,
-//         // akum_stkb: item.akum_stkb,
-//         // akum_sontexsoom: item.akum_sontexsoom,
-//         //akum_kirim: item.akum_kirim
-
-//         akum_kirim: matchKirim ? matchKirim.akum_kirim : 0,
-//         akum_lokea1: matchKirim ? matchKirim.akum_lokea1 : 0,
-// 	      akum_sontekkea1: matchKirim ? matchKirim.akum_sontekkea1 : 0,
-// 	      akum_linkingkea1: matchKirim ? matchKirim.akum_linkingkea1 : 0,
-// 	      akum_lampukea1: matchKirim ? matchKirim.akum_lampukea1 : 0,
-// 	      akum_sulamkea1: matchKirim ? matchKirim.akum_sulamkea1 : 0,
-//       };
-//     });
-
-//     // 4. Kembalikan response sukses beserta data yang sudah utuh ter-merge
-//     res.json({ status: "success", data: filteredData });
-
-//   } catch (err) {
-//     res.status(500).json({ status: "error", message: err.message });
-//   }
-// };
-
-// const getSummaryLine = async (req, res) => {
-//   try {
-//     // Ambil parameter pDate dari query string, default ke hari ini
-//     const pDate = req.query.pDate || new Date().toISOString().split('T')[0];
-
-//     const pool = await poolPromise;
-
-//     // 1. Eksekusi ketiga SP secara paralel untuk efisiensi performa
-//     const [resUtama, resTerima, resOrder, resLinking] = await Promise.all([
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Terima_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_OrderQTY_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Linking_20260516] @pDate;`),
-//     ]);
-
-//     const dataUtama = resUtama.recordset;
-//     const dataTerima = resTerima.recordset;
-//     const dataOrder = resOrder.recordset;
-//     const dataLinking = resLinking.recordset;
-
-//     // 2. Buat Map/Dictionary untuk data Terima dan Order supaya proses pencarian (lookup) O(1) alias super cepat
-//     const terimaMap = new Map();
-//     dataTerima.forEach(item => {
-//       // Gunakan kombinasi xPOPrefix dan xMarkPrefix sebagai unique key string
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       terimaMap.set(key, item);
-//     });
-
-//     const orderMap = new Map();
-//     dataOrder.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       orderMap.set(key, item);
-//     });
-
-//     const linkingMap = new Map();
-//     dataLinking.forEach(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       linkingMap.set(key, item);
-//     });
-
-//     // 3. Gabungkan (Merge) data Terima dan Order ke dalam Array data Utama
-//     const filteredData = dataUtama.map(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-      
-//       // Ambil data pendukung berdasarkan key jika ada, kalau tidak ada default ke 0
-//       const matchTerima = terimaMap.get(key);
-//       const matchOrder = orderMap.get(key);
-//       const matchLinking = linkingMap.get(key);
-
-//       return {
-//         xPOPrefix: item.xPOPrefix,
-//         xMarkPrefix: item.xMarkPrefix,
-//         xMark: item.xMark,
-//         pls: item.pls, 
-//         xDateTime: item.xDateTime,
-//         // Data Tambahan dari SP Terima
-//         total_terima: matchTerima ? matchTerima.total_terima : 0,
-//         akum_terima: matchTerima ? matchTerima.akum_terima : 0,
-
-//         // Data Tambahan dari SP Order QTY
-//         order_qty: matchOrder ? matchOrder.order_qty : 0,
-
-//         // Data Asli dari SP Utama
-//         total_linking:  matchLinking ? matchLinking.total_linking,
-
-//         //total_linking: item.total_linking,
-//         //akum_linking: item.akum_linking,
-//         total_lo: item.total_lo,
-//         total_steam: item.total_steam,
-//         total_soom: item.total_soom,
-//         total_sewing: item.total_sewing,
-//         total_sulam: item.total_sulam,
-//         total_cbs: item.total_cbs,
-//         total_cbshgs: item.total_cbshgs,
-//         total_qclampu: item.total_qclampu,
-//         total_stik: item.total_stik,
-//         total_stkb: item.total_stkb,
-//         total_sontexsoom: item.total_sontexsoom,
-//         total_kirim: item.total_kirim,
-//         akum_lo: item.akum_lo,
-//         akum_steam: item.akum_steam,
-//         akum_soom: item.akum_soom,
-//         akum_sewing: item.akum_sewing,
-//         akum_sulam: item.akum_sulam,
-//         akum_cbs: item.akum_cbs,
-//         akum_cbshgs: item.akum_cbshgs,
-//         akum_qclampu: item.akum_qclampu,
-//         akum_stik: item.akum_stik,
-//         akum_stkb: item.akum_stkb,
-//         akum_sontexsoom: item.akum_sontexsoom,
-//         akum_kirim: item.akum_kirim
-//       };
-//     });
-
-//     // 4. Kembalikan response sukses beserta data yang sudah utuh ter-merge
-//     res.json({ status: "success", data: filteredData });
-
-//   } catch (err) {
-//     res.status(500).json({ status: "error", message: err.message });
-//   }
-// };
-
-// const getSummaryLine = async (req, res) => {
-//   try {
-//     const pDate = req.query.pDate || new Date().toISOString().split('T')[0];
-//     const pool = await poolPromise;
-
-//     // 1. Eksekusi SP utama dan query pelengkap
-//     const [resUtama, resAkum, resTerima, resOrder, resLinking, resKirim, resSontex, resPelengkapGedung, resTurunFinishing, resLinkingPPTP] = await Promise.all([
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_total_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Terima_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_OrderQTY_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Linking_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Kirim_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_SONTEX_20260516] @pDate;`),
-//       // Cukup ambil xMark, kategoridept, dan qty saja karena gedung diabaikan
-//       pool.request().query(`SELECT xMark, kategoridept, qty FROM pelengkappoakumperdept`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`SELECT xMark, dept, SUM(qty) AS total_cbsandlo FROM pelengkappoturunfinishing WHERE CAST(xDateTime AS DATE) <= @pDate and dept = 'CBS' GROUP BY xMark, dept `),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_LinkingTPDANPP_20260516] @pDate`)
-//     ]);
-
-//     const dataUtama = resUtama.recordset;
-//     const dataAkum = resAkum.recordset;
-//     const dataTerima = resTerima.recordset;
-//     const dataOrder = resOrder.recordset;
-//     const dataLinking = resLinking.recordset;
-//     const dataKirim = resKirim.recordset;
-//     const dataSontex = resSontex.recordset;
-//     const dataPelengkap = resPelengkapGedung.recordset;
-//     const dataLinkingPPTP = resLinkingPPTP.recordset;
-
-//     const dataTurunFinishing = resTurunFinishing.recordset;
-
-//     const turunFinishingMap = new Map();
-
-// dataTurunFinishing.forEach(item => {
-//   if (item.xMark && item.dept) {
-//     const key =
-//       `${String(item.xMark).trim()}_${String(item.dept).trim().toUpperCase()}`;
-
-//     turunFinishingMap.set(
-//       key,
-//       (turunFinishingMap.get(key) || 0) +
-//       (Number(item.total_cbsandlo) || 0)
-//     );
-//   }
-// });
-
-//     // 2. Buat Map untuk lookup cepat O(1)
-//     const terimaMap = new Map();
-//     dataTerima.forEach(item => terimaMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const AkumMap = new Map();
-//     dataAkum.forEach(item => AkumMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const orderMap = new Map();
-//     dataOrder.forEach(item => orderMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const linkingMap = new Map();
-//     dataLinking.forEach(item => linkingMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const kirimMap = new Map();
-//     dataKirim.forEach(item => kirimMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const sontexMap = new Map();
-//     dataSontex.forEach(item => sontexMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const LinkingPPMap =  new Map();
-//     dataLinkingPPTP.forEach(item => LinkingPPMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     // --- PERBAIKAN DI SINI (HANYA BERDASARKAN xMark + KategoriDept) ---
-//     const pelengkapQtyMap = new Map();
-//     dataPelengkap.forEach(item => {
-//       if (item.xMark && item.kategoridept) {
-//         const styleKey = String(item.xMark).trim();
-//         const deptKey = String(item.kategoridept).trim().toUpperCase(); // Di-uppercase agar seragam
-        
-//         // Key hanya kombinasi xMark dan departemen saja
-//         const key = `${styleKey}_${deptKey}`;
-//         pelengkapQtyMap.set(key, (pelengkapQtyMap.get(key) || 0) + (Number(item.qty) || 0));
-//       }
-//     });
-
-//     // 3. Gabungkan (Merge) data
-//     const filteredData = dataUtama.map(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       const styleKey = String(item.xMark).trim();
-      
-//       const matchAkum = AkumMap.get(key);
-//       const matchTerima = terimaMap.get(key);
-//       const matchOrder = orderMap.get(key);
-//       const matchLinking = linkingMap.get(key);
-//       const matchKirim = kirimMap.get(key);
-//       const matchSontex = sontexMap.get(key);
-//       const matchLinkingPPTP = LinkingPPMap.get(key);
-
-//       // Helper function untuk mengambil qty pelengkap murni berdasarkan xMark + deptName
-//       const getPelengkapQty = (deptName) => {
-//         const pelengkapKey = `${styleKey}_${deptName.toUpperCase()}`;
-//         return pelengkapQtyMap.get(pelengkapKey) || 0;
-//       };
-
-//       const getTurunQty = (deptName) => {
-//   const turunKey = `${styleKey}_${deptName.toUpperCase()}`;
-//   return turunFinishingMap.get(turunKey) || 0;
-// };
-
-//       // Base nilai awal bawaan Store Procedure masing-masing
-//       const baseAkumTerima   = matchTerima ? (matchTerima.akum_terima || 0) : 0;
-//       const baseAkumLinking  = matchLinking ? (matchLinking.akum_linkingP || 0) : 0;
-//       const baseAkumLo       = matchAkum ? (matchAkum.akum_lo || 0) : 0;
-//       const baseAkumSteam    = matchAkum ? (matchAkum.akum_steam || 0) : 0;
-//       const baseAkumCbs      = matchAkum ? (matchAkum.akum_cbs || 0) : 0;
-//       const baseAkumCbshgs   = matchAkum ? (matchAkum.akum_cbshgs || 0) : 0;
-//       const baseAkumStik     = matchSontex ? (matchSontex.akum_stik || 0) : 0;
-//       const baseAkumSontex   = matchSontex ? (matchSontex.akum_sontexsoom || 0) : 0;
-//       const baseAkumStkb     = matchSontex ? (matchSontex.akum_stkb || 0) : 0;
-//       const baseAkumSewing   = matchAkum ? (matchAkum.akum_sewing || 0) : 0;
-//       const baseAkumSoom     = matchAkum ? (matchAkum.akum_soom || 0) : 0;
-//       const baseAkumQcBs     = matchAkum ? (matchAkum.akum_qclampubs || 0) : 0;
-//       const baseAkumQcLb     = matchAkum ? (matchAkum.akum_qclampulb || 0) : 0;
-//       const baseAkumSulam    = matchAkum ? (matchAkum.akum_sulam || 0) : 0;
-//       const baseAkumKirim    = matchKirim ? (matchKirim.akum_kirim || 0) : 0;
-
-//       const akumStik = baseAkumStik + getPelengkapQty("STIK");
-//       const akumSontexsoom = baseAkumSontex + getPelengkapQty("SONTEXSOOM");
-//       const akumStkb = baseAkumStkb + getPelengkapQty("STKB");
-//       const akumSoom = baseAkumSoom + getPelengkapQty("SOOM");
-
-//       const akumQcBs = baseAkumQcBs + getPelengkapQty("QC BS");
-//       const akumQcLb = baseAkumQcLb + getPelengkapQty("QC LB");
-//       const akumSulam = baseAkumSulam + getPelengkapQty("SULAM");
-//       const sisaSulam = akumSulam - (akumQcBs + akumQcLb);
-//       const akumCbs = baseAkumCbs + getPelengkapQty("CBS");
-//       const akumCbshgs = baseAkumCbshgs + getPelengkapQty("CBSHGS");
-//       const untukCbs = getTurunQty("CBS");
-
-//       // Sisa SOOM
-//       const sisaSoom =
-//       akumSoom > 0
-//        ? akumSoom - (akumStik + akumStkb + akumSontexsoom)
-//       : 0;
-
-// // Sisa Lampu
-// const sisaLampu =
-//   sisaSoom !== 0
-//     ? (akumQcBs + akumQcLb) -
-//       (akumStik + akumStkb + akumSontexsoom + sisaSoom)
-//     : (akumQcBs + akumQcLb) -
-//       (akumStik + akumStkb + akumSontexsoom);
-
-//       const akumSewing = baseAkumSewing + getPelengkapQty("SEWING");
-//       // Sisa Sontex
-// const sisaSontex =
-//   (akumStik + akumSontexsoom) -
-//   akumSewing -
-//   akumStkb;
-
-//   // Sisa Sewing
-// const sisaSewing =
-//   akumSewing -
-//   (akumCbs + akumCbshgs) +
-//   akumStkb;
-
-//   const sisaCbs =
-//   akumCbs -
-//   (baseAkumLo + getPelengkapQty("LO")) -
-//   untukCbs;
-
-//       return {
-//         xPOPrefix: item.xPOPrefix,
-//         xMarkPrefix: item.xMarkPrefix,
-//         xMark: item.xMark,
-//         xDateTime: item.xDateTime,
-//         pl: item.pl,
-        
-//         total_terima: matchTerima ? matchTerima.total_terima : 0,
-//         order_qty: matchOrder ? matchOrder.order_qty : 0,
-//         total_linkingP: matchLinking ? matchLinking.total_linkingP : 0,
-//         total_linkingPP: matchLinkingPPTP ? matchLinkingPPTP.total_linkingPP : 0,
-//         total_linkingPTP: matchLinkingPPTP ? matchLinkingPPTP.total_linkingPTP : 0,
-
-//         total_lo: item.total_lo,
-//         total_steam: item.total_steam,
-//         total_soom: item.total_soom,
-//         total_sewing: item.total_sewing,
-//         total_sulam: item.total_sulam,
-//         total_cbs: item.total_cbs,
-//         total_cbshgs: item.total_cbshgs,
-//         total_qclampu: item.total_qclampu,
-//         total_qclampubs: item.total_qclampubs,
-//         total_qclampulb: item.total_qclampulb,
-//         total_stik: item.total_stik,
-//         total_stkb: item.total_stkb,
-//         total_sontexsoom: item.total_sontexsoom,
-//         total_kirim: item.total_kirim,
-        
-//         total_lokea1: item.total_lokea1,
-//         total_sontekkea1: item.total_sontekkea1,
-//         total_linkingkea1: item.total_linkingkea1,
-//         total_lampukea1: item.total_lampukea1,
-//         total_sulamkea1: item.total_sulamkea1,
-
-//         // --- PROSES AKUMULASI OTOMATIS BERDASARKAN DEPARTEMEN ---
-//         akum_terima: baseAkumTerima + getPelengkapQty("TERIMA"),
-//         akum_linkingP: baseAkumLinking + getPelengkapQty("LINKING"),
-//         akum_lo: baseAkumLo + getPelengkapQty("LO"), 
-//         akum_steam: baseAkumSteam + getPelengkapQty("STEAM"),
-//         akum_cbs: baseAkumCbs + getPelengkapQty("CBS"),
-//         akum_cbshgs: baseAkumCbshgs + getPelengkapQty("CBSHGS"),
-//         akum_stik: baseAkumStik + getPelengkapQty("STIK"),
-//         akum_sontexsoom: baseAkumSontex + getPelengkapQty("SONTEXSOOM"),
-//         akum_stkb: baseAkumStkb + getPelengkapQty("STKB"),
-//         akum_sewing: baseAkumSewing + getPelengkapQty("SEWING"),
-//         akum_soom: baseAkumSoom + getPelengkapQty("SOOM"),
-//         //akum_qclampubs: baseAkumQcBs + getPelengkapQty("QC BS"),
-//         //akum_qclampulb: baseAkumQcLb + getPelengkapQty("QC LB"),
-//         akum_qclampubs: akumQcBs,
-//         akum_qclampulb: akumQcLb,
-//         akum_sulam: akumSulam,
-//         //akum_sulam: baseAkumSulam + getPelengkapQty("SULAM"),
-//         akum_kirim: baseAkumKirim + getPelengkapQty("KIRIM"),
-
-//         // Kolom akumulasi sisa bawaan database utama
-//         akum_qclampu: matchAkum ? matchAkum.akum_qclampu : 0,
-//         akum_lokea1: matchKirim ? matchKirim.akum_lokea1 : 0,
-//         akum_sontekkea1: matchKirim ? matchKirim.akum_sontekkea1 : 0,
-//         akum_linkingkea1: matchKirim ? matchKirim.akum_linkingkea1 : 0,
-//         akum_lampukea1: matchKirim ? matchKirim.akum_lampukea1 : 0,
-//         akum_sulamkea1: matchKirim ? matchKirim.akum_sulamkea1 : 0,
-
-//         sisa_soom: akumSoom > 0 ? akumSoom - (akumStik + akumStkb + akumSontexsoom) : 0,
-//         sisa_lampu: sisaLampu,
-//         sisa_sulam: sisaSulam,
-//         sisa_sontex: sisaSontex,
-//         sisa_sewing: sisaSewing,
-//         //cbs tabel inputan manual
-//         sisa_cbs: sisaCbs,
-//         untuk_cbs: untukCbs,
-//       };
-//     });
-
-//     res.json({ status: "success", data: filteredData });
-//   } catch (err) {
-//     res.status(500).json({ status: "error", message: err.message });
-//   }
-// };
-
-// const getSummaryLine = async (req, res) => {
-//   try {
-//     const pDate = req.query.pDate || new Date().toISOString().split('T')[0];
-//     const pool = await poolPromise;
-
-//     // 1. Eksekusi SP utama dan query pelengkap
-//     const [resUtama, resAkum, resTerima, resOrder, resLinking, resKirim, resSontex, resPelengkapGedung, resTurunFinishing, resLinkingPPTP] = await Promise.all([
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_total_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Terima_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_OrderQTY_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Linking_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Kirim_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_SONTEX_20260516] @pDate;`),
-//       // Cukup ambil xMark, kategoridept, dan qty saja karena gedung diabaikan
-//       pool.request().query(`SELECT xMark, kategoridept, qty FROM pelengkappoakumperdept`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`SELECT xMark, dept, SUM(qty) AS total_cbsandlo FROM pelengkappoturunfinishing WHERE CAST(xDateTime AS DATE) <= @pDate and dept = 'CBS' GROUP BY xMark, dept `),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_LinkingTPDANPP_20260516] @pDate`)
-//     ]);
-
-//     const dataUtama = resUtama.recordset;
-//     const dataAkum = resAkum.recordset;
-//     const dataTerima = resTerima.recordset;
-//     const dataOrder = resOrder.recordset;
-//     const dataLinking = resLinking.recordset;
-//     const dataKirim = resKirim.recordset;
-//     const dataSontex = resSontex.recordset;
-//     const dataPelengkap = resPelengkapGedung.recordset;
-//     const dataLinkingPPTP = resLinkingPPTP.recordset;
-//     const dataTurunFinishing = resTurunFinishing.recordset;
-
-//     const turunFinishingMap = new Map();
-//     dataTurunFinishing.forEach(item => {
-//       if (item.xMark && item.dept) {
-//         const key = `${String(item.xMark).trim()}_${String(item.dept).trim().toUpperCase()}`;
-//         turunFinishingMap.set(
-//           key,
-//           (turunFinishingMap.get(key) || 0) + (Number(item.total_cbsandlo) || 0)
-//         );
-//       }
-//     });
-
-//     // 2. Buat Map untuk lookup cepat O(1)
-//     const terimaMap = new Map();
-//     dataTerima.forEach(item => terimaMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const AkumMap = new Map();
-//     dataAkum.forEach(item => AkumMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const orderMap = new Map();
-//     dataOrder.forEach(item => orderMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const linkingMap = new Map();
-//     dataLinking.forEach(item => linkingMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const kirimMap = new Map();
-//     dataKirim.forEach(item => kirimMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const sontexMap = new Map();
-//     dataSontex.forEach(item => sontexMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const LinkingPPMap = new Map();
-//     dataLinkingPPTP.forEach(item => LinkingPPMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     // --- PERBAIKAN DI SINI (HANYA BERDASARKAN xMark + KategoriDept) ---
-//     const pelengkapQtyMap = new Map();
-//     dataPelengkap.forEach(item => {
-//       if (item.xMark && item.kategoridept) {
-//         const styleKey = String(item.xMark).trim();
-//         const deptKey = String(item.kategoridept).trim().toUpperCase(); // Di-uppercase agar seragam
-        
-//         // Key hanya kombinasi xMark dan departemen saja
-//         const key = `${styleKey}_${deptKey}`;
-//         pelengkapQtyMap.set(key, (pelengkapQtyMap.get(key) || 0) + (Number(item.qty) || 0));
-//       }
-//     });
-
-//     // 3. Gabungkan (Merge) data
-//     const filteredData = dataUtama.map(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       const styleKey = String(item.xMark).trim();
-      
-//       const matchAkum = AkumMap.get(key);
-//       const matchTerima = terimaMap.get(key);
-//       const matchOrder = orderMap.get(key);
-//       const matchLinking = linkingMap.get(key);
-//       const matchKirim = kirimMap.get(key);
-//       const matchSontex = sontexMap.get(key);
-//       const matchLinkingPPTP = LinkingPPMap.get(key);
-
-//       // Helper function untuk mengambil qty pelengkap murni berdasarkan xMark + deptName
-//       const getPelengkapQty = (deptName) => {
-//         const pelengkapKey = `${styleKey}_${deptName.toUpperCase()}`;
-//         return pelengkapQtyMap.get(pelengkapKey) || 0;
-//       };
-
-//       const getTurunQty = (deptName) => {
-//         const turunKey = `${styleKey}_${deptName.toUpperCase()}`;
-//         return turunFinishingMap.get(turunKey) || 0;
-//       };
-
-//       // Base nilai awal bawaan Store Procedure masing-masing
-//       const baseAkumTerima   = matchTerima ? (matchTerima.akum_terima || 0) : 0;
-//       const baseAkumLinking  = matchLinking ? (matchLinking.akum_linkingP || 0) : 0;
-//       const baseAkumLo       = matchAkum ? (matchAkum.akum_lo || 0) : 0;
-//       const baseAkumSteam    = matchAkum ? (matchAkum.akum_steam || 0) : 0;
-//       const baseAkumCbs      = matchAkum ? (matchAkum.akum_cbs || 0) : 0;
-//       const baseAkumCbshgs   = matchAkum ? (matchAkum.akum_cbshgs || 0) : 0;
-//       const baseAkumStik     = matchSontex ? (matchSontex.akum_stik || 0) : 0;
-//       const baseAkumSontex   = matchSontex ? (matchSontex.akum_sontexsoom || 0) : 0;
-//       const baseAkumStkb     = matchSontex ? (matchSontex.akum_stkb || 0) : 0;
-//       const baseAkumSewing   = matchAkum ? (matchAkum.akum_sewing || 0) : 0;
-//       const baseAkumSoom     = matchAkum ? (matchAkum.akum_soom || 0) : 0;
-//       const baseAkumQcBs     = matchAkum ? (matchAkum.akum_qclampubs || 0) : 0;
-//       const baseAkumQcLb     = matchAkum ? (matchAkum.akum_qclampulb || 0) : 0;
-//       const baseAkumSulam    = matchAkum ? (matchAkum.akum_sulam || 0) : 0;
-//       const baseAkumKirim    = matchKirim ? (matchKirim.akum_kirim || 0) : 0;
-
-//       // Nilai akumulasi + pelengkap
-//       const akumStik = baseAkumStik + getPelengkapQty("STIK");
-//       const akumSontexsoom = baseAkumSontex + getPelengkapQty("SONTEXSOOM");
-//       const akumStkb = baseAkumStkb + getPelengkapQty("STKB");
-//       const akumSoom = baseAkumSoom + getPelengkapQty("SOOM");
-
-//       const akumQcBs = baseAkumQcBs + getPelengkapQty("QC BS");
-//       const akumQcLb = baseAkumQcLb + getPelengkapQty("QC LB");
-//       const akumSulam = baseAkumSulam + getPelengkapQty("SULAM");
-//       const sisaSulam = akumSulam - (akumQcBs + akumQcLb);
-//       const akumCbs = baseAkumCbs + getPelengkapQty("CBS");
-//       const akumCbshgs = baseAkumCbshgs + getPelengkapQty("CBSHGS");
-//       const untukCbs = getTurunQty("CBS");
-
-//       // Sisa SOOM
-//       const sisaSoom = akumSoom > 0 ? akumSoom - (akumStik + akumStkb + akumSontexsoom) : 0;
-
-//       // Sisa Lampu
-//       const sisaLampu = sisaSoom !== 0
-//         ? (akumQcBs + akumQcLb) - (akumStik + akumStkb + akumSontexsoom + sisaSoom)
-//         : (akumQcBs + akumQcLb) - (akumStik + akumStkb + akumSontexsoom);
-
-//       const akumSewing = baseAkumSewing + getPelengkapQty("SEWING");
-      
-//       // Sisa Sontex
-//       const sisaSontex = (akumStik + akumSontexsoom) - akumSewing - akumStkb;
-
-//       // Sisa Sewing
-//       const sisaSewing = akumSewing - (akumCbs + akumCbshgs) + akumStkb;
-
-//       // Sisa CBS
-//       const sisaCbs = akumCbs - (baseAkumLo + getPelengkapQty("LO")) - untukCbs;
-
-//       // --- PERHITUNGAN BARU: SISA LO ---
-//       const akumLo = baseAkumLo + getPelengkapQty("LO");
-//       const akumLinkingP = baseAkumLinking + getPelengkapQty("LINKING"); // Ambil Akum Linking P
-//       const totalLinkingPP = matchLinkingPPTP ? (matchLinkingPPTP.total_linkingPP || 0) : 0;
-//       const totalLinkingPTP = matchLinkingPPTP ? (matchLinkingPPTP.total_linkingPTP || 0) : 0;
-//       const akumLokea1 = matchKirim ? (matchKirim.akum_lokea1 || 0) : 0;
-      
-//       // Rumus baru yang disesuaikan agar pas dengan deskripsi logika kamu:
-//       const sisaLo = akumLo - akumLinkingP + (totalLinkingPP + totalLinkingPTP) + akumLokea1;
-
-//       return {
-//         xPOPrefix: item.xPOPrefix,
-//         xMarkPrefix: item.xMarkPrefix,
-//         xMark: item.xMark,
-//         xDateTime: item.xDateTime,
-//         pl: item.pl,
-        
-//         total_terima: matchTerima ? matchTerima.total_terima : 0,
-//         order_qty: matchOrder ? matchOrder.order_qty : 0,
-//         total_linkingP: matchLinking ? matchLinking.total_linkingP : 0,
-//         total_linkingPP: totalLinkingPP,
-//         total_linkingPTP: totalLinkingPTP,
-
-//         total_lo: item.total_lo,
-//         total_steam: item.total_steam,
-//         total_soom: item.total_soom,
-//         total_sewing: item.total_sewing,
-//         total_sulam: item.total_sulam,
-//         total_cbs: item.total_cbs,
-//         total_cbshgs: item.total_cbshgs,
-//         total_qclampu: item.total_qclampu,
-//         total_qclampubs: item.total_qclampubs,
-//         total_qclampulb: item.total_qclampulb,
-//         total_stik: item.total_stik,
-//         total_stkb: item.total_stkb,
-//         total_sontexsoom: item.total_sontexsoom,
-//         total_kirim: item.total_kirim,
-        
-//         total_lokea1: item.total_lokea1,
-//         total_sontekkea1: item.total_sontekkea1,
-//         total_linkingkea1: item.total_linkingkea1,
-//         total_lampukea1: item.total_lampukea1,
-//         total_sulamkea1: item.total_sulamkea1,
-
-//         // --- PROSES AKUMULASI OTOMATIS BERDASARKAN DEPARTEMEN ---
-//         akum_terima: baseAkumTerima + getPelengkapQty("TERIMA"),
-//         akum_linkingP: baseAkumLinking + getPelengkapQty("LINKING"),
-//         akum_lo: akumLo, 
-//         akum_steam: baseAkumSteam + getPelengkapQty("STEAM"),
-//         akum_cbs: akumCbs,
-//         akum_cbshgs: akumCbshgs,
-//         akum_stik: akumStik,
-//         akum_sontexsoom: akumSontexsoom,
-//         akum_stkb: akumStkb,
-//         akum_sewing: akumSewing,
-//         akum_soom: akumSoom,
-//         akum_qclampubs: akumQcBs,
-//         akum_qclampulb: akumQcLb,
-//         akum_sulam: akumSulam,
-//         akum_kirim: baseAkumKirim + getPelengkapQty("KIRIM"),
-
-//         // Kolom akumulasi sisa bawaan database utama
-//         akum_qclampu: matchAkum ? matchAkum.akum_qclampu : 0,
-//         akum_lokea1: akumLokea1,
-//         akum_sontekkea1: matchKirim ? matchKirim.akum_sontekkea1 : 0,
-//         akum_linkingkea1: matchKirim ? matchKirim.akum_linkingkea1 : 0,
-//         akum_lampukea1: matchKirim ? matchKirim.akum_lampukea1 : 0,
-//         akum_sulamkea1: matchKirim ? matchKirim.akum_sulamkea1 : 0,
-
-//         sisa_soom: sisaSoom,
-//         sisa_lampu: sisaLampu,
-//         sisa_sulam: sisaSulam,
-//         sisa_sontex: sisaSontex,
-//         sisa_sewing: sisaSewing,
-//         sisa_cbs: sisaCbs,
-//         sisa_lo: sisaLo, // <-- Return Data Baru ke JSON API
-//         untuk_cbs: untukCbs,
-//       };
-//     });
-
-//     res.json({ status: "success", data: filteredData });
-//   } catch (err) {
-//     res.status(500).json({ status: "error", message: err.message });
-//   }
-// };
-
 const getPrefixAndMarkData = async (pool) => {
   const query = `
     SELECT 
@@ -1037,10 +234,7 @@ const getPrefixAndMarkData = async (pool) => {
         ) AS xMark
     FROM pt_prod AS p 
     INNER JOIN et_shipment AS et ON p.rShip_ID = et.sID
-    WHERE p.sStatus = 6 AND p.xIsDone = 0 
-    AND NOT (
-      LEFT(p.xPO, CHARINDEX('-', p.xPO + '-') - 1) = '521252'
-      AND RIGHT(p.xPO, 1) = 'B' )
+    WHERE p.sStatus = 6 AND p.xIsDone = 0
     GROUP BY 
         LEFT(p.xPO, CHARINDEX('-', p.xPO + '-') - 1), 
         LEFT(et.xOKUser, CHARINDEX('-', et.xOKUser + '-') - 1);
@@ -1048,582 +242,6 @@ const getPrefixAndMarkData = async (pool) => {
   const result = await pool.request().query(query);
   return result.recordset;
 };
-
-// const getSummaryLine = async (req, res) => {
-//   try {
-//     const pDate = req.query.pDate || new Date().toISOString().split('T')[0];
-//     const pool = await poolPromise;
-
-//     // 1. Eksekusi Kueri Baru beserta SP utama dan query pelengkap secara paralel
-//     const [
-//       resUtama, 
-//       resAkum, 
-//       resTerima, 
-//       resOrder, 
-//       resLinking, 
-//       resKirim, 
-//       resSontex, 
-//       resPelengkapGedung, 
-//       resTurunFinishing, 
-//       resLinkingPPTP,
-//       dataMasterPrefix // <-- Panggilan fungsi baru kita masukkan di sini
-//     ] = await Promise.all([
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_total_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Terima_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_OrderQTY_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Linking_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Kirim_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_SONTEX_20260516] @pDate;`),
-//       pool.request().query(`SELECT xMark, kategoridept, qty FROM pelengkappoakumperdept`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`SELECT xMark, dept, SUM(qty) AS total_cbsandlo FROM pelengkappoturunfinishing WHERE CAST(xDateTime AS DATE) <= @pDate and dept = 'CBS' GROUP BY xMark, dept `),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_LinkingTPDANPP_20260516] @pDate`),
-//       getPrefixAndMarkData(pool) // <-- Menjalankan fungsi helper kueri xMark
-//     ]);
-
-//     const dataUtama = resUtama.recordset;
-//     const dataAkum = resAkum.recordset;
-//     const dataTerima = resTerima.recordset;
-//     const dataOrder = resOrder.recordset;
-//     const dataLinking = resLinking.recordset;
-//     const dataKirim = resKirim.recordset;
-//     const dataSontex = resSontex.recordset;
-//     const dataPelengkap = resPelengkapGedung.recordset;
-//     const dataLinkingPPTP = resLinkingPPTP.recordset;
-//     const dataTurunFinishing = resTurunFinishing.recordset;
-
-//     // 2. Buat Map untuk lookup cepat O(1)
-    
-//     // Simpan dataUtama (SP Total Report) ke dalam Map agar bisa dicari berdasarkan Prefix
-//     const utamaMap = new Map();
-//     dataUtama.forEach(item => utamaMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const terimaMap = new Map();
-//     dataTerima.forEach(item => terimaMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const AkumMap = new Map();
-//     dataAkum.forEach(item => AkumMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const orderMap = new Map();
-//     dataOrder.forEach(item => orderMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const linkingMap = new Map();
-//     dataLinking.forEach(item => linkingMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const kirimMap = new Map();
-//     dataKirim.forEach(item => kirimMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const sontexMap = new Map();
-//     dataSontex.forEach(item => sontexMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const LinkingPPMap = new Map();
-//     dataLinkingPPTP.forEach(item => LinkingPPMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const turunFinishingMap = new Map();
-//     dataTurunFinishing.forEach(item => {
-//       if (item.xMark && item.dept) {
-//         const key = `${String(item.xMark).trim()}_${String(item.dept).trim().toUpperCase()}`;
-//         turunFinishingMap.set(
-//           key,
-//           (turunFinishingMap.get(key) || 0) + (Number(item.total_cbsandlo) || 0)
-//         );
-//       }
-//     });
-
-//     const pelengkapQtyMap = new Map();
-//     dataPelengkap.forEach(item => {
-//       if (item.xMark && item.kategoridept) {
-//         const styleKey = String(item.xMark).trim();
-//         const deptKey = String(item.kategoridept).trim().toUpperCase();
-//         const key = `${styleKey}_${deptKey}`;
-//         pelengkapQtyMap.set(key, (pelengkapQtyMap.get(key) || 0) + (Number(item.qty) || 0));
-//       }
-//     });
-
-//     // 3. Gabungkan (Merge) data berpatokan pada dataMasterPrefix kueri baru Anda
-//     const filteredData = dataMasterPrefix.map(masterItem => {
-//       const key = `${masterItem.xPOPrefix}_${masterItem.xMarkPrefix}`;
-//       const styleKey = String(masterItem.xMark).trim();
-      
-//       // Ambil kecocokan data dari masing-masing hasil query/SP
-//       const matchUtama = utamaMap.get(key); // Sekarang data utama dicocokkan ke sini
-//       const matchAkum = AkumMap.get(key);
-//       const matchTerima = terimaMap.get(key);
-//       const matchOrder = orderMap.get(key);
-//       const matchLinking = linkingMap.get(key);
-//       const matchKirim = kirimMap.get(key);
-//       const matchSontex = sontexMap.get(key);
-//       const matchLinkingPPTP = LinkingPPMap.get(key);
-
-//       // Helper function untuk mengambil qty pelengkap murni berdasarkan xMark + deptName
-//       const getPelengkapQty = (deptName) => {
-//         const pelengkapKey = `${styleKey}_${deptName.toUpperCase()}`;
-//         return pelengkapQtyMap.get(pelengkapKey) || 0;
-//       };
-
-//       // Helper function untuk mengambil qty turun finishing
-//       const getTurunQty = (deptName) => {
-//         const turunKey = `${styleKey}_${deptName.toUpperCase()}`;
-//         return turunFinishingMap.get(turunKey) || 0;
-//       };
-
-//       // Base nilai awal bawaan Store Procedure masing-masing
-//       const baseAkumTerima   = matchTerima ? (matchTerima.akum_terima || 0) : 0;
-//       const baseAkumLinking  = matchLinking ? (matchLinking.akum_linkingP || 0) : 0;
-//       const baseAkumLo       = matchAkum ? (matchAkum.akum_lo || 0) : 0;
-//       const baseAkumSteam    = matchAkum ? (matchAkum.akum_steam || 0) : 0;
-//       const baseAkumCbs      = matchAkum ? (matchAkum.akum_cbs || 0) : 0;
-//       const baseAkumCbshgs   = matchAkum ? (matchAkum.akum_cbshgs || 0) : 0;
-//       const baseAkumStik     = matchSontex ? (matchSontex.akum_stik || 0) : 0;
-//       const baseAkumSontex   = matchSontex ? (matchSontex.akum_sontexsoom || 0) : 0;
-//       const baseAkumStkb     = matchSontex ? (matchSontex.akum_stkb || 0) : 0;
-//       const baseAkumSewing   = matchAkum ? (matchAkum.akum_sewing || 0) : 0;
-//       const baseAkumSoom     = matchAkum ? (matchAkum.akum_soom || 0) : 0;
-//       const baseAkumQcBs     = matchAkum ? (matchAkum.akum_qclampubs || 0) : 0;
-//       const baseAkumQcLb     = matchAkum ? (matchAkum.akum_qclampulb || 0) : 0;
-//       const baseAkumSulam    = matchAkum ? (matchAkum.akum_sulam || 0) : 0;
-//       const baseAkumSulamlb  = matchAkum ? (matchAkum.akum_sulamlb || 0) : 0;
-//       const baseAkumKirim    = matchKirim ? (matchKirim.akum_kirim || 0) : 0;
-
-//       // Ambil nilai akumulasi kea1 dari database kirim
-//       const akumLokea1       = matchKirim ? (matchKirim.akum_lokea1 || 0) : 0;
-//       const akum_sontekkea1  = matchKirim ? (matchKirim.akum_sontekkea1 || 0) : 0;
-
-//       // Nilai akumulasi + pelengkap
-//       const akumTerima = baseAkumTerima + getPelengkapQty("TERIMA");
-//       const akumKirim = baseAkumKirim + getPelengkapQty("KIRIM");
-//       const akumStik = baseAkumStik + getPelengkapQty("STIK");
-//       const akumSontexsoom = baseAkumSontex + getPelengkapQty("SONTEXSOOM");
-//       const akumStkb = baseAkumStkb + getPelengkapQty("STKB");
-//       const akumSoom = baseAkumSoom + getPelengkapQty("SOOM");
-
-//       const akumQcBs = baseAkumQcBs + getPelengkapQty("QC BS");
-//       const akumQcLb = baseAkumQcLb + getPelengkapQty("QC LB");
-//       const akumSulam = baseAkumSulam + getPelengkapQty("SULAM");
-//       const sisaSulam = akumSulam - (akumQcBs);
-//       const akumCbs = baseAkumCbs + getPelengkapQty("CBS");
-//       const akumCbshgs = baseAkumCbshgs + getPelengkapQty("CBSHGS");
-//       const untukCbs = getTurunQty("CBS");
-//       const akumLo = baseAkumLo + getPelengkapQty("LO");
-//       const akumLinkingP = baseAkumLinking + getPelengkapQty("LINKING"); 
-//       const akumSewing = baseAkumSewing + getPelengkapQty("SEWING");
-
-//       // Sisa SOOM
-//       const sisaSoom = akumSoom > 0 ? akumSoom - (akumStik + akumStkb) : 0;
-
-//       // Sisa Lampu
-//       // const sisaLampu = sisaSoom !== 0
-//       //   ? (akumQcBs + akumQcLb) - (akumStik + akumStkb + akumSontexsoom)
-//       //   : (akumQcBs + akumQcLb) - (akumStik + akumStkb + akumSontexsoom);
-      
-//       const sisaLampu = (akumQcBs + akumQcLb) - (akumStik + akumStkb + akumSontexsoom );
-
-//       // Sisa Sontex
-//       const sisaSontex = (akumStik + akumSontexsoom ) - akumSewing  + akum_sontekkea1;
-
-//       // Sisa Sewing
-//       const sisaSewing = akumSewing - (akumCbs + akumCbshgs) + akumStkb;
-
-//       // --- PERHITUNGAN SISA LO ---
-//       const baseLinkingPP = matchLinkingPPTP ? (matchLinkingPPTP.total_linkingPP || 0) : 0;
-//       const baseLinkingPTP = matchLinkingPPTP ? (matchLinkingPPTP.total_linkingPTP || 0) : 0;
-
-//       const totalLinkingPP = baseLinkingPP + getPelengkapQty("LP");
-//       const totalLinkingPTP = baseLinkingPTP + getPelengkapQty("TP");
-
-//       const sisaCbs = akumLo === 0
-//       ? (akumCbs + akumCbshgs - akumLinkingP)
-//       : (akumCbs + akumCbshgs - akumLo - totalLinkingPP - totalLinkingPTP);
-
-//       const sisaLo = akumLo === 0 
-//         ? 0 
-//         : akumLo - akumLinkingP + (totalLinkingPP + totalLinkingPTP) + akumLokea1;
-
-//       // --- PERHITUNGAN REKUES BARU (SISA LINKING DAN SISA KIRIM) ---
-//       const sisaLinking = akumLinkingP - akumTerima;
-//       const sisaKirim = akumKirim - akumTerima;
-
-//       // Ambil base total_terima awal
-//       const baseTotalTerima = matchTerima ? (matchTerima.total_terima || 0) : 0;
-
-//       return {
-//         // Data Prefix murni dari masterItem kueri baru Anda
-//         xPOPrefix: masterItem.xPOPrefix,
-//         xMarkPrefix: masterItem.xMarkPrefix,
-//         xMark: masterItem.xMark,
-        
-//         // Data dari SP Utama jika ditemukan kecocokannya
-//         xDateTime: matchUtama ? matchUtama.xDateTime : null,
-//         pl: matchUtama ? matchUtama.pl : null,
-
-//         // Menambahkan total_terima dari SP dengan qty pelengkap berdepartemen "TERIMA"
-//         //total_terima: baseTotalTerima + getPelengkapQty("TERIMA"),
-//         total_terima: matchUtama ? matchUtama.total_terima : 0 ,
-
-//         order_qty: matchOrder ? matchOrder.order_qty : 0,
-//         total_linkingP: matchUtama ? matchUtama.total_linkingP : 0,
-//         total_linkingPP: totalLinkingPP,
-//         total_linkingPTP: totalLinkingPTP,
-
-//         // Properti langsung dibaca Vue Mass Auto-Fill mode
-//         total_lp: getPelengkapQty("LP"),
-//         total_tp: getPelengkapQty("TP"),
-
-//         total_lo: matchUtama ? matchUtama.total_lo : 0,
-//         total_steam: matchUtama ? matchUtama.total_steam : 0,
-//         total_soom: matchUtama ? matchUtama.total_soom : 0,
-//         total_sewing: matchUtama ? matchUtama.total_sewing : 0,
-//         total_sulam: matchUtama ? matchUtama.total_sulam : 0,
-//         total_sulamlb: matchUtama ? matchUtama.total_sulamlb : 0,
-//         total_cbs: matchUtama ? matchUtama.total_cbs : 0,
-//         total_cbshgs: matchUtama ? matchUtama.total_cbshgs : 0,
-//         total_qclampu: matchUtama ? matchUtama.total_qclampu : 0,
-//         total_qclampubs: matchUtama ? matchUtama.total_qclampubs : 0,
-//         total_qclampulb: matchUtama ? matchUtama.total_qclampulb : 0,
-//         total_stik: matchUtama ? matchUtama.total_stik : 0,
-//         total_stkb: matchUtama ? matchUtama.total_stkb : 0,
-//         total_sontexsoom: matchUtama ? matchUtama.total_sontexsoom : 0,
-//         total_kirim: matchUtama ? matchUtama.total_kirim : 0,
-
-//         total_lokea1: matchUtama ? matchUtama.total_lokea1 : 0,
-//         total_sontekkea1: matchUtama ? matchUtama.total_sontekkea1 : 0,
-//         total_linkingkea1: matchUtama ? matchUtama.total_linkingkea1 : 0,
-//         total_lampukea1: matchUtama ? matchUtama.total_lampukea1 : 0,
-//         total_sulamkea1: matchUtama ? matchUtama.total_sulamkea1 : 0,
-
-//         // --- PROSES AKUMULASI OTOMATIS BERDASARKAN DEPARTEMEN ---
-//         akum_terima: akumTerima,
-//         akum_linkingP: akumLinkingP,
-//         akum_lo: akumLo, 
-//         akum_steam: baseAkumSteam + getPelengkapQty("STEAM"),
-//         akum_cbs: akumCbs,
-//         akum_cbshgs: akumCbshgs,
-//         akum_stik: akumStik,
-//         akum_sontexsoom: akumSontexsoom,
-//         akum_stkb: akumStkb,
-//         akum_sewing: akumSewing,
-//         akum_soom: akumSoom,
-//         akum_qclampubs: akumQcBs,
-//         akum_qclampulb: akumQcLb,
-//         akum_sulam: akumSulam,
-//         akum_sulamlb: baseAkumSulamlb,
-//         akum_kirim: akumKirim,
-
-//         // Menyimpan nilai akumulasi LP & TP tersendiri
-//         akum_lp: getPelengkapQty("LP"),
-//         akum_tp: getPelengkapQty("TP"),
-
-//         // Kolom sisa akumulasi
-//         akum_qclampu: matchAkum ? matchAkum.akum_qclampu : 0,
-//         akum_lokea1: akumLokea1,
-//         akum_sontekkea1: akum_sontekkea1,
-//         akum_linkingkea1: matchKirim ? matchKirim.akum_linkingkea1 : 0,
-//         akum_lampukea1: matchKirim ? matchKirim.akum_lampukea1 : 0,
-//         akum_sulamkea1: matchKirim ? matchKirim.akum_sulamkea1 : 0,
-
-//         sisa_soom: sisaSoom,
-//         sisa_lampu: sisaLampu,
-//         sisa_sulam: sisaSulam,
-//         sisa_sontex: sisaSontex,
-//         sisa_sewing: sisaSewing,
-//         sisa_cbs: sisaCbs,
-//         sisa_lo: sisaLo, 
-//         untuk_cbs: untukCbs,
-//         sisa_linking: sisaLinking,
-//         sisa_kirim: sisaKirim
-//       };
-//     });
-
-//     res.json({ status: "success", data: filteredData });
-//   } catch (err) {
-//     res.status(500).json({ status: "error", message: err.message });
-//   }
-// };
-
-// const getSummaryLine = async (req, res) => {
-//   try {
-//     const pDate = req.query.pDate || new Date().toISOString().split('T')[0];
-//     const pool = await poolPromise;
-
-//     // 1. Eksekusi SP utama dan query pelengkap
-//     const [resUtama, resAkum, resTerima, resOrder, resLinking, resKirim, resSontex, resPelengkapGedung, resTurunFinishing, resLinkingPPTP] = await Promise.all([
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_total_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_20260511] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Terima_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_OrderQTY_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Linking_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Kirim_20260516] @pDate;`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_SONTEX_20260516] @pDate;`),
-//       // Cukup ambil xMark, kategoridept, dan qty saja karena gedung diabaikan
-//       pool.request().query(`SELECT xMark, kategoridept, qty FROM pelengkappoakumperdept`),
-//       pool.request().input('pDate', sql.Date, pDate).query(`SELECT xMark, dept, SUM(qty) AS total_cbsandlo FROM pelengkappoturunfinishing WHERE CAST(xDateTime AS DATE) <= @pDate and dept = 'CBS' GROUP BY xMark, dept `),
-//       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_LinkingTPDANPP_20260516] @pDate`)
-//     ]);
-
-//     const dataUtama = resUtama.recordset;
-//     const dataAkum = resAkum.recordset;
-//     const dataTerima = resTerima.recordset;
-//     const dataOrder = resOrder.recordset;
-//     const dataLinking = resLinking.recordset;
-//     const dataKirim = resKirim.recordset;
-//     const dataSontex = resSontex.recordset;
-//     const dataPelengkap = resPelengkapGedung.recordset;
-//     const dataLinkingPPTP = resLinkingPPTP.recordset;
-//     const dataTurunFinishing = resTurunFinishing.recordset;
-
-//     const turunFinishingMap = new Map();
-//     dataTurunFinishing.forEach(item => {
-//       if (item.xMark && item.dept) {
-//         const key = `${String(item.xMark).trim()}_${String(item.dept).trim().toUpperCase()}`;
-//         turunFinishingMap.set(
-//           key,
-//           (turunFinishingMap.get(key) || 0) + (Number(item.total_cbsandlo) || 0)
-//         );
-//       }
-//     });
-
-//     // 2. Buat Map untuk lookup cepat O(1)
-//     const terimaMap = new Map();
-//     dataTerima.forEach(item => terimaMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const AkumMap = new Map();
-//     dataAkum.forEach(item => AkumMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const orderMap = new Map();
-//     dataOrder.forEach(item => orderMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const linkingMap = new Map();
-//     dataLinking.forEach(item => linkingMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const kirimMap = new Map();
-//     dataKirim.forEach(item => kirimMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const sontexMap = new Map();
-//     dataSontex.forEach(item => sontexMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     const LinkingPPMap = new Map();
-//     dataLinkingPPTP.forEach(item => LinkingPPMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
-
-//     // --- PERBAIKAN DI SINI (HANYA BERDASARKAN xMark + KategoriDept) ---
-//     const pelengkapQtyMap = new Map();
-//     dataPelengkap.forEach(item => {
-//       if (item.xMark && item.kategoridept) {
-//         const styleKey = String(item.xMark).trim();
-//         const deptKey = String(item.kategoridept).trim().toUpperCase(); // Di-uppercase agar seragam
-        
-//         // Key hanya kombinasi xMark dan departemen saja
-//         const key = `${styleKey}_${deptKey}`;
-//         pelengkapQtyMap.set(key, (pelengkapQtyMap.get(key) || 0) + (Number(item.qty) || 0));
-//       }
-//     });
-
-//     // 3. Gabungkan (Merge) data
-//     const filteredData = dataUtama.map(item => {
-//       const key = `${item.xPOPrefix}_${item.xMarkPrefix}`;
-//       const styleKey = String(item.xMark).trim();
-      
-//       const matchAkum = AkumMap.get(key);
-//       const matchTerima = terimaMap.get(key);
-//       const matchOrder = orderMap.get(key);
-//       const matchLinking = linkingMap.get(key);
-//       const matchKirim = kirimMap.get(key);
-//       const matchSontex = sontexMap.get(key);
-//       const matchLinkingPPTP = LinkingPPMap.get(key);
-
-//       // Helper function untuk mengambil qty pelengkap murni berdasarkan xMark + deptName
-//       const getPelengkapQty = (deptName) => {
-//         const pelengkapKey = `${styleKey}_${deptName.toUpperCase()}`;
-//         return pelengkapQtyMap.get(pelengkapKey) || 0;
-//       };
-
-//       // Helper function untuk mengambil qty turun finishing
-//       const getTurunQty = (deptName) => {
-//         const turunKey = `${styleKey}_${deptName.toUpperCase()}`;
-//         return turunFinishingMap.get(turunKey) || 0;
-//       };
-
-//       // Base nilai awal bawaan Store Procedure masing-masing
-//       const baseAkumTerima   = matchTerima ? (matchTerima.akum_terima || 0) : 0;
-//       const baseAkumLinking  = matchLinking ? (matchLinking.akum_linkingP || 0) : 0;
-//       const baseAkumLo       = matchAkum ? (matchAkum.akum_lo || 0) : 0;
-//       const baseAkumSteam    = matchAkum ? (matchAkum.akum_steam || 0) : 0;
-//       const baseAkumCbs      = matchAkum ? (matchAkum.akum_cbs || 0) : 0;
-//       const baseAkumCbshgs   = matchAkum ? (matchAkum.akum_cbshgs || 0) : 0;
-//       const baseAkumStik     = matchSontex ? (matchSontex.akum_stik || 0) : 0;
-//       const baseAkumSontex   = matchSontex ? (matchSontex.akum_sontexsoom || 0) : 0;
-//       const baseAkumStkb     = matchSontex ? (matchSontex.akum_stkb || 0) : 0;
-//       const baseAkumSewing   = matchAkum ? (matchAkum.akum_sewing || 0) : 0;
-//       const baseAkumSoom     = matchAkum ? (matchAkum.akum_soom || 0) : 0;
-//       const baseAkumQcBs     = matchAkum ? (matchAkum.akum_qclampubs || 0) : 0;
-//       const baseAkumQcLb     = matchAkum ? (matchAkum.akum_qclampulb || 0) : 0;
-//       const baseAkumSulam    = matchAkum ? (matchAkum.akum_sulam || 0) : 0;
-//       const baseAkumSulamlb  = matchAkum ? (matchAkum.akum_sulamlb || 0) : 0;
-//       const baseAkumKirim    = matchKirim ? (matchKirim.akum_kirim || 0) : 0;
-
-//       // Ambil nilai akumulasi kea1 dari database kirim
-//       const akumLokea1       = matchKirim ? (matchKirim.akum_lokea1 || 0) : 0;
-//       const akum_sontekkea1  = matchKirim ? (matchKirim.akum_sontekkea1 || 0) : 0;
-
-//       // Nilai akumulasi + pelengkap
-//       const akumTerima = baseAkumTerima + getPelengkapQty("TERIMA");
-//       const akumKirim = baseAkumKirim + getPelengkapQty("KIRIM");
-//       const akumStik = baseAkumStik + getPelengkapQty("STIK");
-//       const akumSontexsoom = baseAkumSontex + getPelengkapQty("SONTEXSOOM");
-//       const akumStkb = baseAkumStkb + getPelengkapQty("STKB");
-//       const akumSoom = baseAkumSoom + getPelengkapQty("SOOM");
-
-//       const akumQcBs = baseAkumQcBs + getPelengkapQty("QC BS");
-//       const akumQcLb = baseAkumQcLb + getPelengkapQty("QC LB");
-//       const akumSulam = baseAkumSulam + getPelengkapQty("SULAM");
-//       const sisaSulam = akumSulam - (akumQcBs);
-//       const akumCbs = baseAkumCbs + getPelengkapQty("CBS");
-//       const akumCbshgs = baseAkumCbshgs + getPelengkapQty("CBSHGS");
-//       const untukCbs = getTurunQty("CBS");
-//       const akumLo = baseAkumLo + getPelengkapQty("LO");
-//       const akumLinkingP = baseAkumLinking + getPelengkapQty("LINKING"); 
-//       const akumSewing = baseAkumSewing + getPelengkapQty("SEWING");
-//       //const untukCbs = baseAkumLinking + getPelengkapQty("LINKING");
-
-//       // Sisa SOOM
-//       const sisaSoom = akumSoom > 0 ? akumSoom - (akumStik + akumStkb - akumSontexsoom) : 0;
-
-//       // Sisa Lampu
-//       const sisaLampu = sisaSoom !== 0
-//         ? (akumQcBs + akumQcLb) - (akumStik + akumStkb + akumSontexsoom + sisaSoom)
-//         : (akumQcBs + akumQcLb) - (akumStik + akumStkb + akumSontexsoom);
-
-//       // const akumSewing = baseAkumSewing + getPelengkapQty("SEWING");
-      
-//       // Sisa Sontex (RUMUS TERBARU: Ditambahkan dengan akum_sontekkea1)
-//       const sisaSontex = (akumStik + akumSontexsoom + akumStkb) - akumSewing - akumStkb + akum_sontekkea1;
-//       // const sisaSontex = akumSewing === 0
-//       //   ? (akumStik + akumSontexsoom + akumStkb) - (akumCbs + akumCbshgs)
-//       //   : (akumStik + akumSontexsoom + akumStkb) - akumSewing - akumStkb + akum_sontekkea1;
-
-//       // Sisa Sewing
-//       const sisaSewing = akumSewing - (akumCbs + akumCbshgs) + akumStkb;
-
-//       // const sisaCbs = akumLo === 0
-//       // ? (akumCbs + akumCbshgs - akumLinkingP)
-//       // : (akumCbs + akumCbshgs - akumLo - untukCbs);
-
-//       // Sisa CBS
-//       //const sisaCbs = akumCbs + akumCbshgs - (baseAkumLo + getPelengkapQty("LO")) - untukCbs;
-
-//       // --- PERHITUNGAN SISA LO ---
-//       const baseLinkingPP = matchLinkingPPTP ? (matchLinkingPPTP.total_linkingPP || 0) : 0;
-//       const baseLinkingPTP = matchLinkingPPTP ? (matchLinkingPPTP.total_linkingPTP || 0) : 0;
-
-//       // --- INTEGRASI TAMBAHAN LP DAN TP PADA TOTAL LINKING ---
-//       const totalLinkingPP = baseLinkingPP + getPelengkapQty("LP");
-//       const totalLinkingPTP = baseLinkingPTP + getPelengkapQty("TP");
-
-//       const sisaCbs = akumLo === 0
-//       ? (akumCbs + akumCbshgs - akumLinkingP)
-//       : (akumCbs + akumCbshgs - akumLo - untukCbs - totalLinkingPP - totalLinkingPTP);
-
-//       //const sisaLo = akumLo - akumLinkingP + (totalLinkingPP + totalLinkingPTP) + akumLokea1;
-//       const sisaLo = akumLo === 0 
-//         ? 0 
-//         : akumLo - akumLinkingP + (totalLinkingPP + totalLinkingPTP) + akumLokea1;
-
-//       // --- PERHITUNGAN REKUES BARU (SISA LINKING DAN SISA KIRIM) ---
-//       const sisaLinking = akumLinkingP - akumTerima;
-//       const sisaKirim = akumKirim - akumTerima;
-
-//       // Ambil base total_terima awal
-//       const baseTotalTerima = matchTerima ? (matchTerima.total_terima || 0) : 0;
-
-//       return {
-//         xPOPrefix: item.xPOPrefix,
-//         xMarkPrefix: item.xMarkPrefix,
-//         xMark: item.xMark,
-//         xDateTime: item.xDateTime,
-//         pl: item.pl,
-
-//         // Menambahkan total_terima dari SP dengan qty pelengkap berdepartemen "TERIMA"
-//         total_terima: baseTotalTerima + getPelengkapQty("TERIMA"),
-
-//         order_qty: matchOrder ? matchOrder.order_qty : 0,
-//         total_linkingP: matchLinking ? matchLinking.total_linkingP : 0,
-//         total_linkingPP: totalLinkingPP,
-//         total_linkingPTP: totalLinkingPTP,
-
-//         // Properti langsung dibaca Vue Mass Auto-Fill mode
-//         total_lp: getPelengkapQty("LP"),
-//         total_tp: getPelengkapQty("TP"),
-
-//         total_lo: item.total_lo,
-//         total_steam: item.total_steam,
-//         total_soom: item.total_soom,
-//         total_sewing: item.total_sewing,
-//         total_sulam: item.total_sulam,
-//         total_sulamlb: item.total_sulamlb,
-//         total_cbs: item.total_cbs,
-//         total_cbshgs: item.total_cbshgs,
-//         total_qclampu: item.total_qclampu,
-//         total_qclampubs: item.total_qclampubs,
-//         total_qclampulb: item.total_qclampulb,
-//         total_stik: item.total_stik,
-//         total_stkb: item.total_stkb,
-//         total_sontexsoom: item.total_sontexsoom,
-//         total_kirim: item.total_kirim,
-
-//         total_lokea1: item.total_lokea1,
-//         total_sontekkea1: item.total_sontekkea1,
-//         total_linkingkea1: item.total_linkingkea1,
-//         total_lampukea1: item.total_lampukea1,
-//         total_sulamkea1: item.total_sulamkea1,
-
-//         // --- PROSES AKUMULASI OTOMATIS BERDASARKAN DEPARTEMEN ---
-//         akum_terima: akumTerima,
-//         akum_linkingP: akumLinkingP,
-//         akum_lo: akumLo, 
-//         akum_steam: baseAkumSteam + getPelengkapQty("STEAM"),
-//         akum_cbs: akumCbs,
-//         akum_cbshgs: akumCbshgs,
-//         akum_stik: akumStik,
-//         akum_sontexsoom: akumSontexsoom,
-//         akum_stkb: akumStkb,
-//         akum_sewing: akumSewing,
-//         akum_soom: akumSoom,
-//         akum_qclampubs: akumQcBs,
-//         akum_qclampulb: akumQcLb,
-//         akum_sulam: akumSulam,
-//         akum_sulamlb: baseAkumSulamlb,
-//         akum_kirim: akumKirim,
-
-//         // Menyimpan nilai akumulasi LP & TP tersendiri
-//         akum_lp: getPelengkapQty("LP"),
-//         akum_tp: getPelengkapQty("TP"),
-
-//         // Kolom akumulasi sisa bawaan database utama
-//         akum_qclampu: matchAkum ? matchAkum.akum_qclampu : 0,
-//         akum_lokea1: akumLokea1,
-//         akum_sontekkea1: akum_sontekkea1,
-//         akum_linkingkea1: matchKirim ? matchKirim.akum_linkingkea1 : 0,
-//         akum_lampukea1: matchKirim ? matchKirim.akum_lampukea1 : 0,
-//         akum_sulamkea1: matchKirim ? matchKirim.akum_sulamkea1 : 0,
-
-//         sisa_soom: sisaSoom,
-//         sisa_lampu: sisaLampu,
-//         sisa_sulam: sisaSulam,
-//         sisa_sontex: sisaSontex,
-//         sisa_sewing: sisaSewing,
-//         sisa_cbs: sisaCbs,
-//         sisa_lo: sisaLo, 
-//         untuk_cbs: untukCbs,
-//         sisa_linking: sisaLinking,
-//         sisa_kirim: sisaKirim
-//       };
-//     });
-
-//     res.json({ status: "success", data: filteredData });
-//   } catch (err) {
-//     res.status(500).json({ status: "error", message: err.message });
-//   }
-// };
-
 
 const getSummaryLine = async (req, res) => {
   try {
@@ -1643,6 +261,10 @@ const getSummaryLine = async (req, res) => {
       resPelengkapGedung, // <-- Sekarang query ini dikunci menggunakan @pDate
       resTurunFinishing, 
       resLinkingPPTP,
+      resplanLKtambahan,
+      resplanWarehouse,
+      resIdpQty,
+      resplanKRtambahan,
       dataMasterPrefix 
     ] = await Promise.all([
       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_total_report_finishing_20260511] @pDate;`),
@@ -1661,6 +283,21 @@ const getSummaryLine = async (req, res) => {
       
       pool.request().input('pDate', sql.Date, pDate).query(`SELECT xMark, dept, SUM(qty) AS total_cbsandlo FROM pelengkappoturunfinishing WHERE CAST(xDateTime AS DATE) <= @pDate and dept = 'CBS' GROUP BY xMark, dept `),
       pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_LinkingTPDANPP_20260516] @pDate`),
+      // TAMBAHAN: Query untuk mengambil qty_plan per xMark
+      pool.request()
+      .input('pDate', sql.Date, pDate)
+      .query(`SELECT xMark, SUM(qty_plan) AS qty_plan FROM [ERPDB].[dbo].[pelengkappofinishingplanlinkingdate] WHERE CAST(tanggal AS DATE) = @pDate
+              GROUP BY xMark
+            `),
+      pool.request().input('pDate', sql.Date, pDate).query(`EXEC [dbo].[tls_target_report_finishing_pelengkap_Warehouse_20260516] @pDate;`),
+      pool.request().query(`EXEC [dbo].[tls_target_report_idpqty_20260511];`),
+      // TAMBAHAN: Query untuk mengambil qty_plan per xMark
+      pool.request()
+      .input('pDate', sql.Date, pDate)
+      .query(`SELECT xMark, SUM(qty_plan) AS qty_plan FROM [ERPDB].[dbo].[pelengkappofinishingplankirimdate] WHERE CAST(tanggal AS DATE) = @pDate
+              GROUP BY xMark
+            `),
+
       getPrefixAndMarkData(pool) 
     ]);
 
@@ -1675,14 +312,48 @@ const getSummaryLine = async (req, res) => {
     const dataPelengkap = resPelengkapGedung.recordset;
     const dataLinkingPPTP = resLinkingPPTP.recordset;
     const dataTurunFinishing = resTurunFinishing.recordset;
+    // plan lk tambahan ppc
+    const dataPlanLK = resplanLKtambahan.recordset;
+    // warehouse
+    const dataWarehouse = resplanWarehouse.recordset;
+    // idp qty
+    const dataIdpQty = resIdpQty.recordset;
+    // plan lk tambahan ppc
+    const dataPlanKR = resplanKRtambahan.recordset;
     
 
     // 2. Buat Map untuk lookup cepat O(1)
+
+    // TAMBAHAN MAP: Map untuk data IDP Qty berdasarkan xMark
+    const idpQtyMap = new Map();
+    dataIdpQty.forEach(item => {
+      if (item.xMark) {
+        const styleKey = String(item.xMark).trim();
+        idpQtyMap.set(styleKey, (idpQtyMap.get(styleKey) || 0) + (Number(item.sum_total) || 0));
+      }
+    });
 
     const podateMap = new Map();
     dataPodate.forEach(item => {
       if (item.xMark) {
         podateMap.set(String(item.xMark).trim(), item);
+      }
+    });
+
+    // Map baru untuk qty_plan berdasarkan xMark
+    const planLKMap = new Map();
+    dataPlanLK.forEach(item => {
+      if (item.xMark) {
+        const styleKey = String(item.xMark).trim();
+        planLKMap.set(styleKey, (planLKMap.get(styleKey) || 0) + (Number(item.qty_plan) || 0));
+      }
+    });
+    // Map baru untuk qty_plan berdasarkan xMark
+    const planKRMap = new Map();
+    dataPlanKR.forEach(item => {
+      if (item.xMark) {
+        const styleKey = String(item.xMark).trim();
+        planKRMap.set(styleKey, (planKRMap.get(styleKey) || 0) + (Number(item.qty_plan) || 0));
       }
     });
     
@@ -1711,8 +382,10 @@ const getSummaryLine = async (req, res) => {
     const LinkingPPMap = new Map();
     dataLinkingPPTP.forEach(item => LinkingPPMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
 
-    
+    const warehouseMap = new Map();
+    dataWarehouse.forEach(item => warehouseMap.set(`${item.xPOPrefix}_${item.xMarkPrefix}`, item));
 
+    
     const turunFinishingMap = new Map();
     dataTurunFinishing.forEach(item => {
       if (item.xMark && item.dept) {
@@ -1750,6 +423,22 @@ const getSummaryLine = async (req, res) => {
       const matchLinkingPPTP = LinkingPPMap.get(key);
 
       const matchPodate = podateMap.get(styleKey);
+      // pln lk tambahan ppc
+      const qtyPlanLK = planLKMap.get(styleKey) || 0;
+      const matchWarehouse = warehouseMap.get(key);
+      // idp qty
+      const idpQtyVal = idpQtyMap.get(styleKey) || 0;
+      const qtyPlanKR = planKRMap.get(styleKey) || 0;
+
+      // Ambil total_linkingP dari SP utama
+      const totalLinkingPVal = matchUtama ? (Number(matchUtama.total_linkingP) || 0) : 0;
+      const totalTERIMAPVal = matchWarehouse ? (Number(matchWarehouse.total_warehouse) || 0) : 0;
+      const totalKIRIMPVal = matchUtama ? (Number(matchUtama.total_kirim) || 0) : 0;
+
+      // Hitung sisa plan dikurang total_linkingP
+      const planMinLkp = totalLinkingPVal - qtyPlanLK;
+      const planMinTRp = totalTERIMAPVal - qtyPlanLK;
+      const planMinKRp = totalKIRIMPVal - qtyPlanKR;
 
       // Helper function untuk mengambil qty pelengkap murni berdasarkan xMark + deptName
       const getPelengkapQty = (deptName) => {
@@ -1767,6 +456,7 @@ const getSummaryLine = async (req, res) => {
       const baseAkumTerima   = matchTerima ? (matchTerima.akum_terima || 0) : 0;
       const baseAkumLinking  = matchLinking ? (matchLinking.akum_linkingP || 0) : 0;
       const baseAkumLkBody   = matchLinkingPPTP ? (matchLinkingPPTP.akum_lkbody || 0) : 0;
+      const baseAkumPhl       = matchAkum ? (matchAkum.akum_phl || 0) : 0;
       const baseAkumLo       = matchAkum ? (matchAkum.akum_lo || 0) : 0;
       const baseAkumSteam    = matchAkum ? (matchAkum.akum_steam || 0) : 0;
       const baseAkumCbs      = matchAkum ? (matchAkum.akum_cbs || 0) : 0;
@@ -1781,6 +471,10 @@ const getSummaryLine = async (req, res) => {
       const baseAkumSulam    = matchAkum ? (matchAkum.akum_sulam || 0) : 0;
       const baseAkumSulamlb  = matchAkum ? (matchAkum.akum_sulamlb || 0) : 0;
       const baseAkumKirim    = matchKirim ? (matchKirim.akum_kirim || 0) : 0;
+
+      // idp qty
+      const baseAkumIdpQty = idpQtyVal || 0;
+
       //const baseAkumSteam    = matchAkum ? (matchAkum.akum_steam || 0) : 0;
 
       // Ambil nilai akumulasi kea1 dari database kirim
@@ -1868,12 +562,24 @@ const getSummaryLine = async (req, res) => {
 
         xTimes: matchPodate ? matchPodate.xTimes : null,
         xminDate: matchPodate ? matchPodate.xminDate : null,
+
         
         xDateTime: matchUtama ? matchUtama.xDateTime : null,
+
+        total_warehouse: matchWarehouse ? matchWarehouse.total_warehouse : 0,
+        akum_warehouse: matchWarehouse ? matchWarehouse.akum_warehouse : 0,
+
         pl: matchUtama ? matchUtama.pl : null,
         total_terima: matchUtama ? matchUtama.total_terima : 0 ,
 
         order_qty: matchOrder ? matchOrder.order_qty : 0,
+        sum_total: baseAkumIdpQty,
+        // plan lk tambahan ppc
+        qty_plan: qtyPlanLK,
+        planminlkp: planMinLkp,
+        planmintrp: planMinTRp,
+        planminkrp: planMinKRp,
+
         total_linkingP: matchUtama ? matchUtama.total_linkingP : 0,
         total_linkingPP: totalLinkingPP,
         total_linkingPTP: totalLinkingPTP,
@@ -1882,6 +588,7 @@ const getSummaryLine = async (req, res) => {
         total_lp: getPelengkapQty("LP"),
         total_tp: getPelengkapQty("TP"),
 
+        total_phl: matchUtama ? matchUtama.total_phl : 0,
         total_lo: matchUtama ? matchUtama.total_lo : 0,
         total_steam: matchUtama ? matchUtama.total_steam : 0,
         total_soom: matchUtama ? matchUtama.total_soom : 0,
@@ -1906,10 +613,13 @@ const getSummaryLine = async (req, res) => {
         total_sulambelumsoomkea1: matchUtama ? matchUtama.total_sulambelumsoomkea1 : 0,
         total_samplekea1: matchUtama ? matchUtama.total_samplekea1 : 0,
 
+        qty_planKR: qtyPlanKR,
+
         // --- PROSES AKUMULASI OTOMATIS BERDASARKAN DEPARTEMEN ---
         akum_terima: akumTerima,
         akum_linkingP: akumLinkingP,
         akum_lkbody: baseAkumLkBody,
+        akum_phl: baseAkumPhl,
         akum_lo: akumLo, 
         //akum_steam: baseAkumSteam + getPelengkapQty("STEAM"),
         akum_steam: akumSteam,
@@ -1964,6 +674,7 @@ const getSummaryLine = async (req, res) => {
     res.status(500).json({ status: "error", message: err.message });
   }
 };
+
 
 const getPelengkap = async (req, res) => {
   try {
@@ -3293,10 +2004,233 @@ const getAkumulasiPerGedungDept = async (req, res) => {
   }
 };
 
+/////// plan linking tambahan //////
+////////////////////////////////////
+
+const getXMarkMasterList = async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().execute("sp_GetPelengkapPOFinishingXMarkMasterList");
+    return res.status(200).json({
+      success: true,
+      data: result.recordset,
+    });
+  } catch (error) {
+    console.error("Error Get XMark Master:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+ 
+// Daftar planning per tanggal (tabel baru) -> ini yang ditampilkan di tabel utama.
+const getDataLK = async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().execute("sp_GetPelengkapPOFinishingPlanLinkingDate");
+    return res.status(200).json({
+      success: true,
+      data: result.recordset,
+    });
+  } catch (error) {
+    console.error("Error Get Data LK:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+ 
+// Upsert satu baris planning (xMark + tanggal tertentu).
+const upsertDataLK = async (req, res) => {
+  try {
+    const { xMark, tanggal, qty_plan } = req.body;
+    if (!xMark) {
+      return res.status(400).json({ success: false, message: "xMark wajib diisi." });
+    }
+    if (!tanggal) {
+      return res.status(400).json({ success: false, message: "tanggal wajib diisi." });
+    }
+    const pool = await poolPromise;
+    await pool.request()
+      .input("xMark", sql.VarChar(80), xMark)
+      .input("tanggal", sql.Date, tanggal)
+      .input("qty_plan", sql.Int, qty_plan !== undefined && qty_plan !== "" ? qty_plan : null)
+      .execute("sp_UpsertPelengkapPOFinishingPlanLinkingDate");
+    return res.status(200).json({
+      success: true,
+      message: "Data berhasil disimpan/diperbarui.",
+    });
+  } catch (error) {
+    console.error("Error Upsert:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const upsertBatchDataLK = async (req, res) => {
+  try {
+    const { items } = req.body;
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: "Data batch kosong." });
+    }
+ 
+    const pool = await poolPromise;
+ 
+    for (const item of items) {
+      if (!item.xMark || !item.tanggal) continue;
+      await pool.request()
+        .input("xMark", sql.VarChar(80), item.xMark)
+        .input("tanggal", sql.Date, item.tanggal)
+        .input("qty_plan", sql.Int, item.qty_plan !== undefined && item.qty_plan !== "" ? item.qty_plan : null)
+        .execute("sp_UpsertPelengkapPOFinishingPlanLinkingDate");
+    }
+ 
+    return res.status(200).json({
+      success: true,
+      message: `${items.length} data berhasil disimpan/diperbarui.`,
+    });
+  } catch (error) {
+    console.error("Error Upsert Batch:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+ 
+// Delete — per xMark + tanggal (tabel planning, bukan tabel master).
+const deleteDataLK = async (req, res) => {
+  try {
+    const { xMark, tanggal } = req.params;
+    if (!xMark) {
+      return res.status(400).json({ success: false, message: "xMark wajib diisi." });
+    }
+    const pool = await poolPromise;
+    await pool.request()
+      .input("xMark", sql.VarChar(80), xMark)
+      .input("tanggal", sql.Date, tanggal || null)
+      .execute("sp_DeletePelengkapPOFinishingPlanLinkingDate");
+    return res.status(200).json({
+      success: true,
+      message: "Data berhasil dihapus.",
+    });
+  } catch (error) {
+    console.error("Error Delete:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+ 
+// Sync Process — tidak berubah, tetap isi tabel MASTER (tabel lama).
+const syncDataLK = async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    await pool.request().execute("sp_SyncPelengkapPOFinishingPlanLinking");
+    if (res) {
+      return res.status(200).json({
+        success: true,
+        message: "Sinkronisasi xMark berhasil dijalankan.",
+      });
+    }
+  } catch (error) {
+    console.error("Error Syncing xMark:", error);
+    if (res) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  }
+};
+
+
+// PLAN KIRIM TAMBHAN ////////
+/////////////////////////////
+// Daftar planning per tanggal (tabel baru) -> ini yang ditampilkan di tabel utama.
+const getDataKR = async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().execute("sp_GetPelengkapPOFinishingPlanKirimDate");
+    return res.status(200).json({
+      success: true,
+      data: result.recordset,
+    });
+  } catch (error) {
+    console.error("Error Get Data LK:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+ 
+// Upsert satu baris planning (xMark + tanggal tertentu).
+const upsertDataKR = async (req, res) => {
+  try {
+    const { xMark, tanggal, qty_plan } = req.body;
+    if (!xMark) {
+      return res.status(400).json({ success: false, message: "xMark wajib diisi." });
+    }
+    if (!tanggal) {
+      return res.status(400).json({ success: false, message: "tanggal wajib diisi." });
+    }
+    const pool = await poolPromise;
+    await pool.request()
+      .input("xMark", sql.VarChar(80), xMark)
+      .input("tanggal", sql.Date, tanggal)
+      .input("qty_plan", sql.Int, qty_plan !== undefined && qty_plan !== "" ? qty_plan : null)
+      .execute("sp_UpsertPelengkapPOFinishingPlanKirimDate");
+    return res.status(200).json({
+      success: true,
+      message: "Data berhasil disimpan/diperbarui.",
+    });
+  } catch (error) {
+    console.error("Error Upsert:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const upsertBatchDataKR = async (req, res) => {
+  try {
+    const { items } = req.body;
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: "Data batch kosong." });
+    }
+ 
+    const pool = await poolPromise;
+ 
+    for (const item of items) {
+      if (!item.xMark || !item.tanggal) continue;
+      await pool.request()
+        .input("xMark", sql.VarChar(80), item.xMark)
+        .input("tanggal", sql.Date, item.tanggal)
+        .input("qty_plan", sql.Int, item.qty_plan !== undefined && item.qty_plan !== "" ? item.qty_plan : null)
+        .execute("sp_UpsertPelengkapPOFinishingPlanKirimDate");
+    }
+ 
+    return res.status(200).json({
+      success: true,
+      message: `${items.length} data berhasil disimpan/diperbarui.`,
+    });
+  } catch (error) {
+    console.error("Error Upsert Batch:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+ 
+// Delete — per xMark + tanggal (tabel planning, bukan tabel master).
+const deleteDataKR = async (req, res) => {
+  try {
+    const { xMark, tanggal } = req.params;
+    if (!xMark) {
+      return res.status(400).json({ success: false, message: "xMark wajib diisi." });
+    }
+    const pool = await poolPromise;
+    await pool.request()
+      .input("xMark", sql.VarChar(80), xMark)
+      .input("tanggal", sql.Date, tanggal || null)
+      .execute("sp_DeletePelengkapPOFinishingPlanKirimDate");
+    return res.status(200).json({
+      success: true,
+      message: "Data berhasil dihapus.",
+    });
+  } catch (error) {
+    console.error("Error Delete:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // autoUpsertPelengkap();
 
 module.exports = { getReceiveData, getSummaryLine, getPelengkap, upsertPelengkap, deletePelengkap, 
   getPelengkapTurun, upsertPelengkapTurun, deletePelengkapTurun, manualUpsertPelengkap, getPelengkapTurunSoom, upsertPelengkapTurunSoom, deletePelengkapTurunSoom,
   getLainLainData, getPelengkapTurunLainLain, upsertPelengkapTurunLainLain, deletePelengkapTurunLainLain,
   getPelengkapTurunAkumulasi, getPelengkapTurunSoomAkumulasi, syncPelengkapRange, syncPelengkapRangeSoom, upsertPelengkapTurunBulk, upsertPelengkapTurunSoomBulk,
-  getAkumulasiPerGedungDept, upsertPelengkapMassal, getGedungReferensi, getGedungHistoris };
+  getAkumulasiPerGedungDept, upsertPelengkapMassal, getGedungReferensi, getGedungHistoris, 
+  getXMarkMasterList, getDataLK, upsertDataLK, upsertBatchDataLK, deleteDataLK, syncDataLK, 
+  getDataKR, upsertDataKR, upsertBatchDataKR, deleteDataKR};

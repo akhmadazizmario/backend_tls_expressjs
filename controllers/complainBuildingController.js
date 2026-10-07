@@ -113,7 +113,6 @@ module.exports = {
 //       res.status(500).json({ message: err.message });
 //     }
 //   },
-
 async updateByReporter(req, res) {
     try {
         const userId = req.user.id;
@@ -179,7 +178,7 @@ async updateByReporter(req, res) {
     }
 },
 
-// UPDATE OLEH PEKERJA (hanya boleh upload image2, otomatis status review)
+  // UPDATE OLEH PEKERJA (hanya boleh upload image2, otomatis status review)
 //   async updateByWorker(req, res) {
 //     try {
 //       const userId = req.user.id;
@@ -213,15 +212,6 @@ async updateByWorker (req, res) {
         const complain = await ComplainBuilding.findByPk(id);
 
         if (!complain) return res.status(404).json({ message: 'Not found' });
-
-         // --- RULE 1: Hanya IT dan Mekanik yang boleh update ---
-        if (!['it', 'mekanik'].includes(req.user.dept?.toLowerCase())) {
-          return res.status(403).json({
-          message: 'Akses ditolak. Hanya IT dan Mekanik yang boleh mengerjakan keluhan ini.'
-          });
-        }
-
-
         if (complain.worker_id !== userId) return res.status(403).json({ message: 'Forbidden' });
 
         if (req.file) {
@@ -335,15 +325,7 @@ async list(req, res) {
   async takeComplain(req, res) {
   try {
     const userId = req.user.id;
-    const userDept = req.user.dept?.toLowerCase(); // pastikan lowercase
     const { id } = req.params;
-
-    // --- RULE 1: Hanya IT dan Mekanik yang boleh mengambil komplain ---
-    if (!['it', 'mekanik'].includes(userDept)) {
-      return res.status(403).json({
-        message: 'Akses ditolak. Hanya Mekanik yang boleh mengambil komplain.'
-      });
-    }
 
     const complain = await ComplainBuilding.findByPk(id);
 
@@ -377,6 +359,60 @@ async list(req, res) {
     return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
   }
 },
+
+// async updateStatusByReporter(req, res) {
+//   try {
+//     const userId = req.user.id;
+//     const { id } = req.params;
+//     const { status, deadline } = req.body;
+
+//     const complain = await ComplainBuilding.findByPk(id);
+
+//     // 1. Cek komplain
+//     if (!complain) {
+//       return res.status(404).json({ message: 'Komplain tidak ditemukan.' });
+//     }
+
+//     // 2. Verifikasi pelapor
+//     if (complain.user_id !== userId) {
+//       return res.status(403).json({ message: 'Anda tidak memiliki hak untuk mengubah status komplain ini.' });
+//     }
+
+//     // 3. Verifikasi status yang valid
+//     if (status !== 'selesai' && status !== 'ditolak') {
+//       return res.status(400).json({ message: 'Status tidak valid.' });
+//     }
+
+//     // 4. Update status dan deadline
+//     complain.status = status;
+//     if (status === 'ditolak' && deadline) {
+//         complain.deadline = new Date(deadline);
+//         // Optional: Reset worker_id agar bisa diambil ulang
+//         complain.worker_id = null;
+//         // Optional: Hapus image2
+//         if (complain.image2) {
+//           const fs = require('fs');
+//           const path = require('path');
+//           const imagePath = path.join('uploads/building', complain.image2);
+//           if (fs.existsSync(imagePath)) {
+//             fs.unlinkSync(imagePath);
+//           }
+//           complain.image2 = null;
+//         }
+//     }
+
+//     await complain.save();
+
+//     // === SOCKET.IO EMIT ===
+//     const io = req.app.get('io');
+//     io.emit('complain:statusUpdated', complain);
+
+//     return res.status(200).json({ message: 'Status komplain berhasil diperbarui.', complain });
+//   } catch (err) {
+//     console.error(err);
+//     return res.status(500).json({ message: 'Terjadi kesalahan server.', error: err.message });
+//   }
+// },
 
 async updateStatusByReporter(req, res) {
     try {

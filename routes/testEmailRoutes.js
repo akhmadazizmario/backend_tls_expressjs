@@ -19,17 +19,17 @@ router.post(
       console.log("EMAIL:", process.env.GMAIL_FROM_ADDRESS);
 
       await transporter.sendMail({
-        from: `"PT. TRI LESTARI SANDANG INDUSTRI - Finishing Report" <${process.env.GMAIL_FROM_ADDRESS}>`,
+        from: `"REMINDER SUMMARY REPORT FINISHING PT. TRI LESTARI SANDANG INDUSTRI - Finishing Report" <${process.env.GMAIL_FROM_ADDRESS}>`,
 
-        to: "teguh.p@tlsi.co.id",
-        //to: "langel@tlsi.co.id",
-        cc: [ "aziz.m@tlsi.co.id"],
-        //cc: [ "target@tlsi.co.id", "anggun.ppc@tlsi.co.id", "teguh.p@tlsi.co.id", "aziz.m@tlsi.co.id", "firda.ppc@tlsi.co.id", "adm.finishing@tlsi.co.id", "admfinishingb@tlsi.co.id", "andres.ppc@tlsi.co.id"],
+        //to: "teguh.p@tlsi.co.id",
+        to: "langel@tlsi.co.id",
+        //cc: [ "aziz.m@tlsi.co.id"],
+        cc: [ "target@tlsi.co.id", "anggun.ppc@tlsi.co.id", "teguh.p@tlsi.co.id", "aziz.m@tlsi.co.id", "firda.ppc@tlsi.co.id", "adm.finishing@tlsi.co.id", "admfinishingb@tlsi.co.id", "rizza.ppc@tlsi.co.id", "nendya.putra@tlsi.co.id"],
 
         subject: `Finishing Production Summary Report - ${req.body.tanggal}`,
         html: `
           <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333;">
-          
+
             <p>Hi,</p>
 
             <p>
@@ -78,6 +78,5 @@ router.post(
     }
   }
 );
-
 
 module.exports = router;

@@ -51,7 +51,7 @@ exports.getProdTestLining = async (req, res) => {
 };
 
 
-// 🔍 AUTOCOMPLETE xPO / STYLE IDP 
+// 🔍 AUTOCOMPLETE xPO
 exports.searchXPO = async (req, res) => {
     try {
         const { q } = req.query;

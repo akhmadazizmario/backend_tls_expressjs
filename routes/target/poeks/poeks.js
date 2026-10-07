@@ -32,7 +32,9 @@ router.get("/kombineddata", ppcViewController.getKombinasiProd);
 
 router.get("/combined", ppcController.getCombinedKombinasiData);
 router.get("/combined-update", ppcController.getCombinedKombinasiDataupdate);
-router.post("/upsertpo", ppcController.upsertKombinasiSelected);
+//router.post("/upsertpo", ppcController.upsertKombinasiSelected);
+router.post('/upserterp', ppcController.upsertKombinasiErp);
+router.post('/upserta1s1', ppcController.upsertA1S1Selected);
 router.delete("/upsertpo/row", ppcController.deleteKombinasiByRange);
 router.get("/lastinput", ppcController.getLastA1S1Data);
 

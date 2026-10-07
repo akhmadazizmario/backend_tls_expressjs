@@ -4,9 +4,9 @@ const cron = require("node-cron");
 const { Op } = require("sequelize");
 
 /* =====================================================
-   AMBIL JUMLAH KARYAWAN LINKING DARI HR
+   HITUNG JUMLAH KARYAWAN LINKING (SNAPSHOT)
 ===================================================== */
-async function fetchLinkingCount(pool) {
+async function fetchSontexCount(pool) {
   const result = await pool.request().query(`
     SELECT COUNT(*) AS total
     FROM ht_empl AS m WITH (NOLOCK)
@@ -18,46 +18,32 @@ async function fetchLinkingCount(pool) {
       AND m.xGroup LIKE 'Linking %'
   `);
 
-  return Number(result.recordset?.[0]?.total || 0);
+  return Number(result.recordset[0]?.total || 0);
 }
 
 /* =====================================================
-   SYNC SNAPSHOT HARI INI (SAFE MODE)
+   SYNC DATA HARI INI SAJA
 ===================================================== */
 async function syncJmlKaryawanLinking() {
   const pool = await hrPoolPromise;
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 
-  const totalToday = await fetchLinkingCount(pool);
-
-  // 🛡️ GUARD #1 — hasil tidak valid
-  if (totalToday < 0) {
-    console.warn("[Linking] Invalid total, skip sync (SAFE MODE)");
-    return;
-  }
-
+  const totalToday = await fetchSontexCount(pool);
   const transaction = await sequelize.transaction();
 
   try {
-    // 1️⃣ UPSERT DATA HARI INI
+    // 🔹 UPSERT HANYA 1 TANGGAL
     await JmlKaryawanLinking.upsert(
       { xDate: today, qty: totalToday },
       { transaction }
     );
 
-    // 2️⃣ SIMPAN DATA 30 HARI TERAKHIR SAJA
+    // 🔹 SIMPAN DATA 8 HARI TERAKHIR SAJA
     const keepDates = [];
     for (let i = 0; i < 30; i++) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       keepDates.push(d.toLocaleDateString("en-CA"));
-    }
-
-    // 🛡️ GUARD #2 — proteksi delete
-    if (!keepDates.length) {
-      console.warn("[Linking] keepDates empty, skip delete (SAFE MODE)");
-      await transaction.commit();
-      return;
     }
 
     await JmlKaryawanLinking.destroy({
@@ -77,7 +63,7 @@ async function syncJmlKaryawanLinking() {
 }
 
 /* =====================================================
-   MYSQL DISTRIBUTED LOCK (AMAN PM2)
+   DISTRIBUTED LOCK (AMAN PM2)
 ===================================================== */
 async function runWithLock() {
   const [lock] = await sequelize.query(
@@ -90,11 +76,7 @@ async function runWithLock() {
   }
 
   try {
-    console.log("[Linking] Start sync");
     await syncJmlKaryawanLinking();
-    console.log("[Linking] Done sync");
-  } catch (err) {
-    console.error("[Linking ERROR]", err);
   } finally {
     await sequelize.query(
       "SELECT RELEASE_LOCK('jml_karyawan_linking_sync')"
@@ -103,22 +85,14 @@ async function runWithLock() {
 }
 
 /* =====================================================
-   CRON JOB (12 JAM SEKALI)
+   CRON JAM 05:00 PAGI
 ===================================================== */
 function startAutoSyncLinking() {
-  // sync sekali saat server start
-  runWithLock();
+  runWithLock(); // jalan saat server start
 
-  // tiap 12 jam (00:00 & 12:00)
-  cron.schedule(
-    "0 */12 * * *",
-    async () => {
-      await runWithLock();
-    },
-    {
-      timezone: "Asia/Jakarta" // 🔥 penting kalau server UTC
-    }
-  );
+  cron.schedule("0 5 * * *", async () => {
+    await runWithLock();
+  });
 }
 
 module.exports = {

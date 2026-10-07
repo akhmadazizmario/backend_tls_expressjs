@@ -2,154 +2,331 @@ const { SummaryReceive, JmlKaryawanLinking, JmlKaryawanSontex, sequelize } = req
 const { sql, poolPromise } = require("../../../config/mssql");      // DB utama
 const { sql: sql2, poolPromise2 } = require("../../../config/mssql2");
 
+// exports.getTargetLinkingDay = async (req, res) => {
+//   try {
+//     const pool = await poolPromise; 
+    
+//     const sDate = new Date().toISOString().slice(0, 10); 
+
+//     const result = await pool.request()
+//       .input("sDate", sql.VarChar(10), sDate)
+//       .query(`
+//         DECLARE @currentDate DATETIME = CAST(@sDate AS DATE); 
+
+//         WITH StyleInfo AS (
+//             SELECT
+//                 p.sID AS rPO_ID,
+//                 i.mID AS rStyle_ID,
+//                 i.xTagStr,
+//                 MAX(i.xPOPrefix + i.xPOMark) +
+//                 '(' +
+//                 STUFF((
+//                     SELECT '/' + i2.xPOMark
+//                     FROM et_shipment i2 (NOLOCK)
+//                     WHERE i2.mID = i.mID
+//                       AND i2.xTagStr = i.xTagStr
+//                     FOR XML PATH(''), TYPE
+//                 ).value('.', 'varchar(max)'), 1, 1, '') +
+//                 ')' AS xPOCombined,
+//                 MAX(
+//                     CASE
+//                         WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser
+//                         ELSE i.xPOPrefix + i.xPOMark
+//                     END
+//                 ) AS xMark
+//             FROM et_shipment i (NOLOCK)
+//             INNER JOIN pt_prod p (NOLOCK) ON p.rShip_ID = i.sID
+//             WHERE i.xStatus = 1
+//             GROUP BY p.sID, i.mID, i.xTagStr
+//         ),
+
+//         GroupSource AS (
+//             SELECT
+//                 rStyle_ID,
+//                 xTagStr,
+//                 MAX(IdpGroup) AS IdpGroup
+//             FROM ltx_idp_shipment (NOLOCK)
+//             GROUP BY rStyle_ID, xTagStr
+//         ),
+
+//         HourlyOutput AS (
+//             -- DATA DARI DEPT 10161 (LINKING)
+//             SELECT 
+//                 h.rDept_ID,
+//                 h.rPO_ID, 
+//                 CAST(h.sCreateDate AS DATE) as xDate,
+//                 CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
+//                 h.sNumber as xStyleNo, 
+//                 d.rEmpl_ID,
+//                 d.rWork_ID,
+//                 h.sCreateDate,
+//                 d.xQty
+//             FROM lt_sum_receive63 h (NOLOCK)
+//             INNER JOIN lt_sum_receive63_card d (NOLOCK) ON h.sID = d.mID
+//             WHERE CAST(h.sCreateDate AS DATE) = @currentDate 
+//               AND h.rDept_ID = 10161
+
+//             UNION ALL
+
+//             -- DATA DARI DEPT 10221 (SONTEX)
+//             SELECT 
+//                 h.rDept_ID,
+//                 h.rPO_ID, 
+//                 CAST(h.sCreateDate AS DATE) as xDate,
+//                 CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
+//                 h.sNumber as xStyleNo, 
+//                 d.rEmpl_ID,
+//                 d.rWork_ID,
+//                 h.sCreateDate,
+//                 d.xQty
+//             FROM lt_sum_receive69 h (NOLOCK)
+//             INNER JOIN lt_sum_receive69_card d (NOLOCK) ON h.sID = d.mID
+//             WHERE CAST(h.sCreateDate AS DATE) = @currentDate 
+//               AND h.rDept_ID = 10221
+//         )
+
+//         SELECT 
+//             SI.xPOCombined AS xPO,
+//             SI.xMark,
+//             ISNULL(GS.IdpGroup, '') AS xIdpGroup,
+//             o.xPOS,
+//             o.xStyleNO,
+//             dept.xName AS xDeptName,
+//             w.xName AS xWorkName,
+//             o.sCreateDate AS xDateTime,
+//             dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
+//             v.xTRealRate,
+//             ROUND((v.xTRealRate / NULLIF(e.xInRate, 0)) * 100, 2) AS xConvertRate,
+//             CAST(CASE 
+//                 WHEN e.xGroup LIKE '%LINKING LINE A%' THEN 'LINE A' 
+//                 WHEN e.xGroup LIKE '%LINKING LINE B%' THEN 'LINE B' 
+//                 WHEN e.xGroup LIKE '%LINKING LINE C%' THEN 'LINE C'
+//                 WHEN dept.xName LIKE '%SONTEX%' THEN 'SONTEX' -- Tambahan label jika perlu
+//                 ELSE 'NONE' 
+//             END AS VARCHAR(20)) AS xLine,					
+//             CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
+//             e.xEmplName,
+//             e.xGroup,
+//             e.xJoinDate,
+//             o.xQty AS xQty,
+//             ROUND(o.xQty * ISNULL(t.xPrice, 0), 3) AS xMoney,
+//             ROUND(ISNULL(t.xPrice, 0), 3) AS xPrice,
+//             e.xInRate,
+//             CAST(CASE WHEN e.xInRate >= 80 THEN
+//                 CASE WHEN v.xTRealRate >= 80 THEN 'OK(>=80)'
+//                      WHEN v.xTRealRate >= 60 THEN 'No Warning(60-79)'
+//                      ELSE 'Warning(<60)'
+//                 END					
+//                 ELSE '***'
+//             END AS VARCHAR(18)) AS xInfo,
+//             ROUND(CASE WHEN ISNULL(t.xTarget, 0) <> 0 
+//                        THEN o.xQty / (t.xTarget * ISNULL(NULLIF(h.xHour, 0), 7)) * 100 
+//                        ELSE 0 END, 3) AS xRealRate,
+//             ROUND(t.xTarget, 2) AS xTarget
+
+//         FROM HourlyOutput o
+//         LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
+//         LEFT JOIN GroupSource GS ON SI.rStyle_ID = GS.rStyle_ID AND SI.xTagStr = GS.xTagStr
+//         INNER JOIN (
+//             SELECT 
+//                 res.rEmpl_ID,
+//                 ROUND(SUM(CASE WHEN ISNULL(p.xTarget, 0) <> 0 
+//                                THEN res.xQty / (p.xTarget * ISNULL(NULLIF(j.xHour, 0), 7)) * 100 
+//                                ELSE 0 END), 3) AS xTRealRate
+//             FROM HourlyOutput res
+//             LEFT JOIN zv_worktime(NOLOCK) j ON res.xDate = j.xDate AND res.rEmpl_ID = j.rEmpl_Id
+//             LEFT JOIN ltx_target(NOLOCK) p ON CAST(res.xPOS AS VARCHAR(50)) = CAST(p.xPO AS VARCHAR(50)) 
+//                                             AND res.rWork_ID = p.rWork_ID 
+//                                             AND res.rDept_ID = p.rDept_ID
+//             GROUP BY res.rEmpl_ID
+//         ) v ON o.rEmpl_ID = v.rEmpl_ID
+
+//         LEFT JOIN zt_working w ON o.rWork_ID = w.sID
+//         LEFT JOIN zv_worktime h ON o.xDate = h.xDate AND o.rEmpl_ID = h.rEmpl_Id
+//         LEFT JOIN zt_dept dept ON o.rDept_ID = dept.sID
+//         LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
+//         LEFT JOIN ltx_target t ON CAST(o.xPOS AS VARCHAR(50)) = CAST(t.xPO AS VARCHAR(50)) 
+//                                AND o.rWork_ID = t.rWork_ID 
+//                                AND o.rDept_ID = t.rDept_ID
+
+//         ORDER BY xLine, e.xGroup, e.xEmplName, o.sCreateDate;
+//       `);
+
+//     res.json({
+//       status: "success",
+//       filter: { date: sDate, departments: [10161, 10221] },
+//       total: result.recordset.length,
+//       data: result.recordset
+//     });
+
+//   } catch (error) {
+//     console.error("Error getTargetLinkingDay:", error);
+//     res.status(500).json({ status: "error", message: error.message });
+//   }
+// };
+
 exports.getTargetLinkingDay = async (req, res) => {
   try {
     const pool = await poolPromise; 
     
+    // Menggunakan tanggal hari ini
     const sDate = new Date().toISOString().slice(0, 10); 
 
     const result = await pool.request()
       .input("sDate", sql.VarChar(10), sDate)
       .query(`
         DECLARE @currentDate DATETIME = CAST(@sDate AS DATE); 
+        
+        -- 1. Menentukan periode aktif berdasarkan jam sistem saat ini (Real-time)
+DECLARE @currentHour INT = DATEPART(HOUR, GETDATE());
+DECLARE @activePeriode VARCHAR(20) = 
+    CASE 
+        WHEN @currentHour BETWEEN 6 AND 9 THEN 'JAM 10 AM'
+        WHEN @currentHour BETWEEN 10 AND 13 THEN 'JAM 01 PM'
+        WHEN @currentHour BETWEEN 14 AND 16 THEN 'JAM 04 PM'
+        WHEN @currentHour BETWEEN 17 AND 20 THEN 'JAM 08 PM'
+        ELSE 'JAM 11 PM'
+    END;
 
-        WITH StyleInfo AS (
-            SELECT
-                p.sID AS rPO_ID,
-                i.mID AS rStyle_ID,
-                i.xTagStr,
-                MAX(i.xPOPrefix + i.xPOMark) +
-                '(' +
-                STUFF((
-                    SELECT '/' + i2.xPOMark
-                    FROM et_shipment i2 (NOLOCK)
-                    WHERE i2.mID = i.mID
-                      AND i2.xTagStr = i.xTagStr
-                    FOR XML PATH(''), TYPE
-                ).value('.', 'varchar(max)'), 1, 1, '') +
-                ')' AS xPOCombined,
-                MAX(
-                    CASE
-                        WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser
-                        ELSE i.xPOPrefix + i.xPOMark
-                    END
-                ) AS xMark
-            FROM et_shipment i (NOLOCK)
-            INNER JOIN pt_prod p (NOLOCK) ON p.rShip_ID = i.sID
-            WHERE i.xStatus = 1
-            GROUP BY p.sID, i.mID, i.xTagStr
-        ),
+WITH StyleInfo AS (
+    SELECT
+        p.sID AS rPO_ID,
+        i.mID AS rStyle_ID,
+        i.xTagStr,
+        MAX(i.xPOPrefix + i.xPOMark) AS xPOName,
+        MAX(i.xPOPrefix + i.xPOMark) + '(' +
+        STUFF((
+            SELECT '/' + i2.xPOMark
+            FROM et_shipment i2 (NOLOCK)
+            WHERE i2.mID = i.mID AND i2.xTagStr = i.xTagStr
+            FOR XML PATH(''), TYPE
+        ).value('.', 'varchar(max)'), 1, 1, '') + ')' AS xPOCombined,
+        MAX(CASE WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser ELSE i.xPOPrefix + i.xPOMark END) AS xMark
+    FROM et_shipment i (NOLOCK)
+    INNER JOIN pt_prod p (NOLOCK) ON p.rShip_ID = i.sID
+    WHERE i.xStatus = 1
+    GROUP BY p.sID, i.mID, i.xTagStr
+),
 
-        GroupSource AS (
-            SELECT
-                rStyle_ID,
-                xTagStr,
-                MAX(IdpGroup) AS IdpGroup
-            FROM ltx_idp_shipment (NOLOCK)
-            GROUP BY rStyle_ID, xTagStr
-        ),
+HourlyOutput AS (
+    SELECT 
+        rDept_ID, rPO_ID, xDate, xPOS, xStyleNo, rEmpl_ID, rWork_ID, xPeriode,
+        SUM(xQty) AS TotalQty,
+        MAX(sCreateDate) AS xDateTime 
+    FROM (
+        SELECT h.rDept_ID, h.rPO_ID, CAST(h.sCreateDate AS DATE) as xDate,
+               CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, h.sNumber as xStyleNo, 
+               d.rEmpl_ID, d.rWork_ID, h.sCreateDate, d.xQty,
+               CASE 
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 6 AND 9 THEN 'JAM 10 AM'
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 10 AND 13 THEN 'JAM 01 PM'
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 14 AND 16 THEN 'JAM 04 PM'
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 17 AND 20 THEN 'JAM 08 PM'
+                    ELSE 'JAM 11 PM'
+               END AS xPeriode
+        FROM lt_sum_receive63 h (NOLOCK)
+        INNER JOIN lt_sum_receive63_card d (NOLOCK) ON h.sID = d.mID
+        WHERE CAST(h.sCreateDate AS DATE) = @currentDate AND h.rDept_ID = 10161
+        UNION ALL
+        SELECT h.rDept_ID, h.rPO_ID, CAST(h.sCreateDate AS DATE) as xDate,
+               CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, h.sNumber as xStyleNo, 
+               d.rEmpl_ID, d.rWork_ID, h.sCreateDate, d.xQty,
+               CASE 
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 6 AND 9 THEN 'JAM 10 AM'
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 10 AND 13 THEN 'JAM 01 PM'
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 14 AND 16 THEN 'JAM 04 PM'
+                    WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 17 AND 20 THEN 'JAM 08 PM'
+                    ELSE 'JAM 11 PM'
+               END AS xPeriode
+        FROM lt_sum_receive69 h (NOLOCK)
+        INNER JOIN lt_sum_receive69_card d (NOLOCK) ON h.sID = d.mID
+        WHERE CAST(h.sCreateDate AS DATE) = @currentDate AND h.rDept_ID = 10221
+    ) RawData
+    WHERE xPeriode = @activePeriode
+    GROUP BY rDept_ID, rPO_ID, xDate, xPOS, xStyleNo, rEmpl_ID, rWork_ID, xPeriode
+)
 
-        HourlyOutput AS (
-            -- DATA DARI DEPT 10161 (LINKING)
-            SELECT 
-                h.rDept_ID,
-                h.rPO_ID, 
-                CAST(h.sCreateDate AS DATE) as xDate,
-                CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
-                h.sNumber as xStyleNo, 
-                d.rEmpl_ID,
-                d.rWork_ID,
-                h.sCreateDate,
-                d.xQty
-            FROM lt_sum_receive63 h (NOLOCK)
-            INNER JOIN lt_sum_receive63_card d (NOLOCK) ON h.sID = d.mID
-            WHERE CAST(h.sCreateDate AS DATE) = @currentDate 
-              AND h.rDept_ID = 10161
+SELECT 
+    SI.xPOCombined AS xPO,
+    SI.xMark,
+    o.xPeriode,
+    o.xPOS,
+    o.xStyleNO,
+    dept.xName AS xDeptName,
+    w.xName AS xWorkName,
+    o.xDateTime,
+    e.xEmplName,
+    e.xGroup,
+    e.xJoinDate,
+    Calc.Mnth AS xJoinMonth,
+    CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
+    ROUND(Eff.xEffRatio * 100, 0) AS [BebanTarget_%],
+    o.TotalQty AS xQty,
+    ROUND(ISNULL(t.xTarget, 0.0), 2) AS xTargetFull,
+    ROUND((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0, 2) AS xTarget3Jam,
+    
+    -- xRealRate (Per Baris Pekerjaan)
+    ROUND(CASE 
+        WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 
+        THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 
+        ELSE 0 
+    END, 3) AS xRealRate,
 
-            UNION ALL
+    -- xtRealRate (Total Akumulasi Per Karyawan)
+    ROUND(SUM(
+        CASE 
+            WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 
+            THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 
+            ELSE 0 
+        END
+    ) OVER(PARTITION BY e.xEmplCode), 3) AS xtRealRate,
 
-            -- DATA DARI DEPT 10221 (SONTEX)
-            SELECT 
-                h.rDept_ID,
-                h.rPO_ID, 
-                CAST(h.sCreateDate AS DATE) as xDate,
-                CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
-                h.sNumber as xStyleNo, 
-                d.rEmpl_ID,
-                d.rWork_ID,
-                h.sCreateDate,
-                d.xQty
-            FROM lt_sum_receive69 h (NOLOCK)
-            INNER JOIN lt_sum_receive69_card d (NOLOCK) ON h.sID = d.mID
-            WHERE CAST(h.sCreateDate AS DATE) = @currentDate 
-              AND h.rDept_ID = 10221
-        )
+    CAST(CASE WHEN e.xInRate >= 80 THEN
+        CASE 
+             WHEN (ROUND(CASE WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 ELSE 0 END, 3)) >= 80 THEN 'OK(>=80)'
+             WHEN (ROUND(CASE WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 ELSE 0 END, 3)) >= 60 THEN 'No Warning(60-79)'
+             ELSE 'Warning(<60)'
+        END                     
+        ELSE '***'
+    END AS VARCHAR(18)) AS xInfo,
 
-        SELECT 
-            SI.xPOCombined AS xPO,
-            SI.xMark,
-            ISNULL(GS.IdpGroup, '') AS xIdpGroup,
-            o.xPOS,
-            o.xStyleNO,
-            dept.xName AS xDeptName,
-            w.xName AS xWorkName,
-            o.sCreateDate AS xDateTime,
-            dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
-            v.xTRealRate,
-            ROUND((v.xTRealRate / NULLIF(e.xInRate, 0)) * 100, 2) AS xConvertRate,
-            CAST(CASE 
-                WHEN e.xGroup LIKE '%LINKING LINE A%' THEN 'LINE A' 
-                WHEN e.xGroup LIKE '%LINKING LINE B%' THEN 'LINE B' 
-                WHEN e.xGroup LIKE '%LINKING LINE C%' THEN 'LINE C'
-                WHEN dept.xName LIKE '%SONTEX%' THEN 'SONTEX' -- Tambahan label jika perlu
-                ELSE 'NONE' 
-            END AS VARCHAR(20)) AS xLine,					
-            CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
-            e.xEmplName,
-            e.xGroup,
-            e.xJoinDate,
-            o.xQty AS xQty,
-            ROUND(o.xQty * ISNULL(t.xPrice, 0), 3) AS xMoney,
-            ROUND(ISNULL(t.xPrice, 0), 3) AS xPrice,
-            e.xInRate,
-            CAST(CASE WHEN e.xInRate >= 80 THEN
-                CASE WHEN v.xTRealRate >= 80 THEN 'OK(>=80)'
-                     WHEN v.xTRealRate >= 60 THEN 'No Warning(60-79)'
-                     ELSE 'Warning(<60)'
-                END					
-                ELSE '***'
-            END AS VARCHAR(18)) AS xInfo,
-            ROUND(CASE WHEN ISNULL(t.xTarget, 0) <> 0 
-                       THEN o.xQty / (t.xTarget * ISNULL(NULLIF(h.xHour, 0), 7)) * 100 
-                       ELSE 0 END, 3) AS xRealRate,
-            ROUND(t.xTarget, 2) AS xTarget
+    ROUND(o.TotalQty * ISNULL(t.xPrice, 0.0), 3) AS xMoney,
+    ROUND(ISNULL(t.xPrice, 0.0), 3) AS xPrice,
+    h.xHour AS xWorkHour,
+    CAST(CASE 
+        WHEN e.xGroup LIKE '%LINKING LINE A%' THEN 'LINE A' 
+        WHEN e.xGroup LIKE '%LINKING LINE B%' THEN 'LINE B' 
+        WHEN e.xGroup LIKE '%LINKING LINE C%' THEN 'LINE C'
+        WHEN dept.xName LIKE '%SONTEX%' THEN 'SONTEX' 
+        ELSE 'NONE' 
+    END AS VARCHAR(20)) AS xLine
 
-        FROM HourlyOutput o
-        LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
-        LEFT JOIN GroupSource GS ON SI.rStyle_ID = GS.rStyle_ID AND SI.xTagStr = GS.xTagStr
-        INNER JOIN (
-            SELECT 
-                res.rEmpl_ID,
-                ROUND(SUM(CASE WHEN ISNULL(p.xTarget, 0) <> 0 
-                               THEN res.xQty / (p.xTarget * ISNULL(NULLIF(j.xHour, 0), 7)) * 100 
-                               ELSE 0 END), 3) AS xTRealRate
-            FROM HourlyOutput res
-            LEFT JOIN zv_worktime(NOLOCK) j ON res.xDate = j.xDate AND res.rEmpl_ID = j.rEmpl_Id
-            LEFT JOIN ltx_target(NOLOCK) p ON CAST(res.xPOS AS VARCHAR(50)) = CAST(p.xPO AS VARCHAR(50)) 
-                                            AND res.rWork_ID = p.rWork_ID 
-                                            AND res.rDept_ID = p.rDept_ID
-            GROUP BY res.rEmpl_ID
-        ) v ON o.rEmpl_ID = v.rEmpl_ID
+FROM HourlyOutput o
+LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
+LEFT JOIN zt_working w ON o.rWork_ID = w.sID
+LEFT JOIN zt_dept dept ON o.rDept_ID = dept.sID
+LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
+LEFT JOIN (SELECT * FROM zv_worktime(NOLOCK) WHERE xDate = @currentDate) h ON o.rEmpl_ID = h.rEmpl_Id
+LEFT JOIN ltx_target t ON LTRIM(RTRIM(SI.xPOName)) = LTRIM(RTRIM(t.xPO))
+                       AND o.rWork_ID = t.rWork_ID 
+                       AND o.rDept_ID = t.rDept_ID
 
-        LEFT JOIN zt_working w ON o.rWork_ID = w.sID
-        LEFT JOIN zv_worktime h ON o.xDate = h.xDate AND o.rEmpl_ID = h.rEmpl_Id
-        LEFT JOIN zt_dept dept ON o.rDept_ID = dept.sID
-        LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
-        LEFT JOIN ltx_target t ON CAST(o.xPOS AS VARCHAR(50)) = CAST(t.xPO AS VARCHAR(50)) 
-                               AND o.rWork_ID = t.rWork_ID 
-                               AND o.rDept_ID = t.rDept_ID
+CROSS APPLY (
+    SELECT dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS Mnth
+) AS Calc
+CROSS APPLY (
+    SELECT CASE 
+        WHEN Calc.Mnth < 3 THEN 0.40
+        WHEN Calc.Mnth < 4 THEN 0.55
+        WHEN Calc.Mnth < 5 THEN 0.65
+        WHEN Calc.Mnth < 6 THEN 0.70
+        WHEN Calc.Mnth < 7 THEN 0.80
+        WHEN Calc.Mnth < 8 THEN 0.90
+        ELSE 1.00 
+    END AS xEffRatio
+) AS Eff
 
-        ORDER BY xLine, e.xGroup, e.xEmplName, o.sCreateDate;
+ORDER BY o.xPeriode, xLine, e.xEmplName;
       `);
 
     res.json({
@@ -165,38 +342,347 @@ exports.getTargetLinkingDay = async (req, res) => {
   }
 };
 
+exports.getTargetSontexDay = async (req, res) => {
+  try {
+    const pool = await poolPromise; 
+    
+    // Menggunakan tanggal hari ini
+    const sDate = new Date().toISOString().slice(0, 10); 
+
+    const result = await pool.request()
+      .input("sDate", sql.VarChar(10), sDate)
+      .query(`
+        DECLARE @currentDate DATETIME = CAST(@sDate AS DATE); 
+        
+        -- 1. Menentukan periode aktif berdasarkan jam sistem saat ini
+        DECLARE @currentHour INT = DATEPART(HOUR, GETDATE());
+        DECLARE @activePeriode VARCHAR(20) = 
+            CASE 
+                WHEN @currentHour BETWEEN 6 AND 9 THEN 'JAM 10 AM'
+                WHEN @currentHour BETWEEN 10 AND 13 THEN 'JAM 01 PM'
+                WHEN @currentHour BETWEEN 14 AND 16 THEN 'JAM 04 PM'
+                WHEN @currentHour BETWEEN 17 AND 20 THEN 'JAM 08 PM'
+                ELSE 'JAM 11 PM'
+            END;
+
+        WITH StyleInfo AS (
+            SELECT
+                p.sID AS rPO_ID,
+                i.mID AS rStyle_ID,
+                i.xTagStr,
+                MAX(i.xPOPrefix + i.xPOMark) AS xPOName,
+                MAX(i.xPOPrefix + i.xPOMark) + '(' +
+                STUFF((
+                    SELECT '/' + i2.xPOMark
+                    FROM et_shipment i2 (NOLOCK)
+                    WHERE i2.mID = i.mID AND i2.xTagStr = i.xTagStr
+                    FOR XML PATH(''), TYPE
+                ).value('.', 'varchar(max)'), 1, 1, '') + ')' AS xPOCombined,
+                MAX(CASE WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser ELSE i.xPOPrefix + i.xPOMark END) AS xMark
+            FROM et_shipment i (NOLOCK)
+            INNER JOIN pt_prod p (NOLOCK) ON p.rShip_ID = i.sID
+            WHERE i.xStatus = 1
+            GROUP BY p.sID, i.mID, i.xTagStr
+        ),
+
+        HourlyOutput AS (
+            SELECT 
+                rDept_ID, rPO_ID, xDate, xPOS, xStyleNo, rEmpl_ID, rWork_ID, xPeriode,
+                SUM(xQty) AS TotalQty,
+                MAX(sCreateDate) AS xDateTime 
+            FROM (
+                -- KHUSUS SONTEX (Dept 10221)
+                SELECT h.rDept_ID, h.rPO_ID, CAST(h.sCreateDate AS DATE) as xDate,
+                       CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, h.sNumber as xStyleNo, 
+                       d.rEmpl_ID, d.rWork_ID, h.sCreateDate, d.xQty,
+                       CASE 
+                            WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 6 AND 9 THEN 'JAM 10 AM'
+                            WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 10 AND 13 THEN 'JAM 01 PM'
+                            WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 14 AND 16 THEN 'JAM 04 PM'
+                            WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 17 AND 20 THEN 'JAM 08 PM'
+                            ELSE 'JAM 11 PM'
+                       END AS xPeriode
+                FROM lt_sum_receive69 h (NOLOCK)
+                INNER JOIN lt_sum_receive69_card d (NOLOCK) ON h.sID = d.mID
+                WHERE CAST(h.sCreateDate AS DATE) = @currentDate AND h.rDept_ID = 10221
+            ) RawData
+            WHERE xPeriode = @activePeriode
+            GROUP BY rDept_ID, rPO_ID, xDate, xPOS, xStyleNo, rEmpl_ID, rWork_ID, xPeriode
+        )
+
+        SELECT 
+            SI.xPOCombined AS xPO,
+            SI.xMark,
+            o.xPeriode,
+            o.xPOS,
+            o.xStyleNO,
+            dept.xName AS xDeptName,
+            w.xName AS xWorkName,
+            o.xDateTime,
+            e.xEmplName,
+            e.xGroup,
+            e.xJoinDate,
+            Calc.Mnth AS xJoinMonth,
+            CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
+            ROUND(Eff.xEffRatio * 100, 0) AS [BebanTarget_%],
+            o.TotalQty AS xQty,
+            ROUND(ISNULL(t.xTarget, 0.0), 2) AS xTargetFull,
+            ROUND((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0, 2) AS xTarget3Jam,
+            
+            ROUND(CASE 
+                WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 
+                THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 
+                ELSE 0 
+            END, 3) AS xRealRate,
+
+            ROUND(SUM(
+                CASE 
+                    WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 
+                    THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 
+                    ELSE 0 
+                END
+            ) OVER(PARTITION BY e.xEmplCode), 3) AS xtRealRate,
+
+            CAST(CASE WHEN e.xInRate >= 80 THEN
+                CASE 
+                     WHEN (ROUND(CASE WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 ELSE 0 END, 3)) >= 80 THEN 'OK(>=80)'
+                     WHEN (ROUND(CASE WHEN (ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) <> 0 THEN o.TotalQty / ((ISNULL(t.xTarget, 0.0) * Eff.xEffRatio) * 3.0) * 100.0 ELSE 0 END, 3)) >= 60 THEN 'No Warning(60-79)'
+                     ELSE 'Warning(<60)'
+                END                     
+                ELSE '***'
+            END AS VARCHAR(18)) AS xInfo,
+
+            ROUND(o.TotalQty * ISNULL(t.xPrice, 0.0), 3) AS xMoney,
+            ROUND(ISNULL(t.xPrice, 0.0), 3) AS xPrice,
+            h.xHour AS xWorkHour,
+            CAST('SONTEX' AS VARCHAR(20)) AS xLine
+
+        FROM HourlyOutput o
+        LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
+        LEFT JOIN zt_working w ON o.rWork_ID = w.sID
+        LEFT JOIN zt_dept dept ON o.rDept_ID = dept.sID
+        LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
+        LEFT JOIN (SELECT * FROM zv_worktime(NOLOCK) WHERE xDate = @currentDate) h ON o.rEmpl_ID = h.rEmpl_Id
+        LEFT JOIN ltx_target t ON LTRIM(RTRIM(SI.xPOName)) = LTRIM(RTRIM(t.xPO))
+                               AND o.rWork_ID = t.rWork_ID 
+                               AND o.rDept_ID = t.rDept_ID
+
+        CROSS APPLY (
+            SELECT 
+                DATEDIFF(WEEK, e.xJoinDate, @currentDate) AS Wk,
+                dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS Mnth
+        ) AS Calc
+        CROSS APPLY (
+            SELECT CASE 
+                WHEN Calc.Wk <= 2 THEN 0.30   -- 0-2 Minggu 30%
+                WHEN Calc.Wk <= 4 THEN 0.50   -- 3-4 Minggu 50%
+                WHEN Calc.Mnth <= 2 THEN 0.70  -- 1-2 Bulan 70%
+                WHEN Calc.Mnth <= 3 THEN 0.80  -- 2-3 Bulan 80%
+                ELSE 1.00                      -- > 3 Bulan 100%
+            END AS xEffRatio
+        ) AS Eff
+
+        ORDER BY o.xPeriode, e.xEmplName;
+      `);
+
+    res.json({
+      status: "success",
+      filter: { date: sDate, department: "SONTEX (10221)" },
+      total: result.recordset.length,
+      data: result.recordset
+    });
+
+  } catch (error) {
+    console.error("Error getTargetSontexDay:", error);
+    res.status(500).json({ status: "error", message: error.message });
+  }
+};
+
+// exports.getTargetSulamDay = async (req, res) => {
+//   try {
+//     const pool = await poolPromise;
+    
+//     // Ambil tanggal hari ini (YYYY-MM-DD)
+//     const sDate = new Date().toISOString().slice(0, 10);
+
+//     const result = await pool.request()
+//       .input("pDate", sql.VarChar(10), sDate)
+//       .input("pDeptID", sql.Int, 10266) // ID Departemen SULAM
+//       .query(`
+//         DECLARE @currentDate DATETIME = CAST(@pDate AS DATE);
+
+//         --------------------------------------------------------------
+//         -- 1. CTE untuk format PO gabungan (Agar sama dengan Linking/Sontex)
+//         --------------------------------------------------------------
+//         WITH StyleInfo AS (
+//     SELECT
+//         p.sID AS rPO_ID,
+//         i.mID AS rStyle_ID,
+//         i.xTagStr,
+//         MAX(i.xPOPrefix + i.xPOMark) AS xPOName,
+//         MAX(i.xPOPrefix + i.xPOMark) + '(' +
+//         STUFF((
+//             SELECT '/' + i2.xPOMark
+//             FROM et_shipment i2 WITH (NOLOCK)
+//             WHERE i2.mID = i.mID AND i2.xTagStr = i.xTagStr
+//             FOR XML PATH(''), TYPE
+//         ).value('.', 'varchar(max)'), 1, 1, '') + ')' AS xPOCombined,
+//         MAX(CASE WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser ELSE i.xPOPrefix + i.xPOMark END) AS xMark
+//     FROM et_shipment i WITH (NOLOCK)
+//     INNER JOIN pt_prod p WITH (NOLOCK) ON p.rShip_ID = i.sID
+//     WHERE i.xStatus = 1
+//     GROUP BY p.sID, i.mID, i.xTagStr
+// ),
+
+// --------------------------------------------------------------
+// -- 2. CTE HourlyOutput dengan Logika Periode Jam
+// --------------------------------------------------------------
+// HourlyOutput AS (
+//     SELECT 
+//         rDept_ID, rPO_ID, xDate, xPOS, rEmpl_ID, rWork_ID, xPeriode,
+//         SUM(xQty) AS TotalQty,
+//         MAX(sCreateDate) AS xDateTime 
+//     FROM (
+//         SELECT 
+//             h.rDept_ID, 
+//             h.rPO_ID, 
+//             CAST(h.xDate AS DATE) as xDate,
+//             CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
+//             h.rEmpl_ID, 
+//             h.rWork_ID, 
+//             h.sCreateDate, 
+//             h.xQty,
+//             CASE 
+//                 WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 6 AND 10 THEN 'JAM 10 AM'
+//                 WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 11 AND 13 THEN 'JAM 02 PM'
+//                 WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 14 AND 17 THEN 'JAM 05 PM'
+//                 WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 16 AND 20 THEN 'JAM 08 PM'
+//                 ELSE 'JAM 11 PM'
+//             END AS xPeriode
+//         FROM lt_qty_receive h WITH (NOLOCK)
+//         WHERE CAST(h.xDate AS DATE) = @currentDate 
+//           AND h.rDept_ID = @pDeptID
+//     ) RawData
+//     GROUP BY rDept_ID, rPO_ID, xDate, xPOS, rEmpl_ID, rWork_ID, xPeriode
+// )
+
+// --------------------------------------------------------------
+// -- 3. Kueri Utama (Final Output)
+// --------------------------------------------------------------
+// SELECT 
+//     SI.xPOCombined AS xPO,
+//     SI.xMark,
+//     o.xPeriode,
+//     o.xPOS,
+//     d.xName AS xDeptName,
+//     w.xName AS xWorkName,
+//     o.xDateTime,
+//     e.xEmplName,
+//     e.xGroup,
+//     e.xJoinDate,
+//     dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
+//     o.TotalQty AS xQty,
+    
+//     -- Target per Jam
+//     ROUND(ISNULL(t.xTarget, 0.0), 2) AS xTarget,
+    
+//     -- Real Rate: Qty / (Target * Hour)
+//     ROUND(CASE WHEN ISNULL(t.xTarget, 0.0) <> 0 
+//                THEN o.TotalQty / (ISNULL(t.xTarget, 0.0) * CASE WHEN ISNULL(h.xHour, 0) > 0 THEN h.xHour ELSE 7 END) * 100.0 
+//                ELSE 0 END, 3) AS xRealRate,
+
+//     -- Logika Info/Warning
+//     CAST(CASE WHEN e.xInRate >= 80 THEN
+//         CASE 
+//              WHEN (ROUND(CASE WHEN ISNULL(t.xTarget, 0.0) <> 0 THEN o.TotalQty / (ISNULL(t.xTarget, 0.0) * CASE WHEN ISNULL(h.xHour, 0) > 0 THEN h.xHour ELSE 7 END) * 100.0 ELSE 0 END, 3)) >= 80 THEN 'OK(>=80)'
+//              WHEN (ROUND(CASE WHEN ISNULL(t.xTarget, 0.0) <> 0 THEN o.TotalQty / (ISNULL(t.xTarget, 0.0) * CASE WHEN ISNULL(h.xHour, 0) > 0 THEN h.xHour ELSE 7 END) * 100.0 ELSE 0 END, 3)) >= 60 THEN 'No Warning(60-79)'
+//              ELSE 'Warning(<60)'
+//         END                    
+//         ELSE '***'
+//     END AS VARCHAR(18)) AS xInfo,
+
+//     ROUND(o.TotalQty * ISNULL(t.xPrice, 0.0), 3) AS xMoney,
+//     ROUND(ISNULL(t.xPrice, 0.0), 3) AS xPrice,
+//     h.xHour, 
+//     CAST(CASE 
+//         WHEN e.xGroup LIKE '%SULAM LINE%' THEN REPLACE(e.xGroup, 'SULAM ', '')
+//         ELSE 'NONE' 
+//     END AS VARCHAR(20)) AS xLine
+
+// FROM HourlyOutput o
+// LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
+// LEFT JOIN zt_working w ON o.rWork_ID = w.sID
+// LEFT JOIN zt_dept d ON o.rDept_ID = d.sID
+// LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
+// LEFT JOIN (SELECT * FROM zv_worktime WITH (NOLOCK) WHERE xDate = @currentDate) h ON o.rEmpl_ID = h.rEmpl_Id
+// LEFT JOIN ltx_target t ON LTRIM(RTRIM(SI.xPOName)) = LTRIM(RTRIM(t.xPO))
+//                        AND o.rWork_ID = t.rWork_ID 
+//                        AND o.rDept_ID = t.rDept_ID
+
+// ORDER BY o.xPeriode, xLine, e.xEmplName;
+//       `);
+
+//     res.json({
+//       status: "success",
+//       filter: { 
+//         date: sDate, 
+//         deptId: 10266,
+//         deptName: "SULAM" 
+//       },
+//       total: result.recordset.length,
+//       data: result.recordset
+//     });
+
+//   } catch (error) {
+//     console.error("Error getTargetSulamDay:", error);
+//     res.status(500).json({ status: "error", message: error.message });
+//   }
+// };
+
 
 exports.getTargetSulamDay = async (req, res) => {
   try {
     const pool = await poolPromise;
     
     // Ambil tanggal hari ini (YYYY-MM-DD)
-    const sDate = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const sDate = now.getFullYear() + '-' + 
+                  String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                  String(now.getDate()).padStart(2, '0');
 
     const result = await pool.request()
       .input("pDate", sql.VarChar(10), sDate)
       .input("pDeptID", sql.Int, 10266) // ID Departemen SULAM
       .query(`
         DECLARE @currentDate DATETIME = CAST(@pDate AS DATE);
+        DECLARE @currentHour INT = DATEPART(HOUR, GETDATE());
+
+        -- 1. Tentukan Periode Aktif berdasarkan jam server sekarang
+        DECLARE @activePeriode VARCHAR(20) = 
+            CASE 
+                WHEN @currentHour BETWEEN 6 AND 10 THEN 'JAM 10 AM'
+                WHEN @currentHour BETWEEN 11 AND 13 THEN 'JAM 02 PM'
+                WHEN @currentHour BETWEEN 14 AND 17 THEN 'JAM 05 PM'
+                WHEN @currentHour BETWEEN 18 AND 20 THEN 'JAM 08 PM'
+                ELSE 'JAM 11 PM'
+            END;
 
         --------------------------------------------------------------
-        -- 1. CTE untuk format PO gabungan (Agar sama dengan Linking/Sontex)
+        -- 1. CTE untuk format PO gabungan
         --------------------------------------------------------------
         WITH StyleInfo AS (
             SELECT
                 p.sID AS rPO_ID,
                 i.mID AS rStyle_ID,
                 i.xTagStr,
-                MAX(i.xPOPrefix + i.xPOMark) +
-                '(' +
+                MAX(i.xPOPrefix + i.xPOMark) AS xPOName,
+                MAX(i.xPOPrefix + i.xPOMark) + '(' +
                 STUFF((
                     SELECT '/' + i2.xPOMark
                     FROM et_shipment i2 WITH (NOLOCK)
-                    WHERE i2.mID = i.mID
-                      AND i2.xTagStr = i.xTagStr
+                    WHERE i2.mID = i.mID AND i2.xTagStr = i.xTagStr
                     FOR XML PATH(''), TYPE
-                ).value('.', 'varchar(max)'), 1, 1, '') +
-                ')' AS xPOCombined,
+                ).value('.', 'varchar(max)'), 1, 1, '') + ')' AS xPOCombined,
                 MAX(CASE WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser ELSE i.xPOPrefix + i.xPOMark END) AS xMark
             FROM et_shipment i WITH (NOLOCK)
             INNER JOIN pt_prod p WITH (NOLOCK) ON p.rShip_ID = i.sID
@@ -204,90 +690,103 @@ exports.getTargetSulamDay = async (req, res) => {
             GROUP BY p.sID, i.mID, i.xTagStr
         ),
 
+        --------------------------------------------------------------
+        -- 2. CTE HourlyOutput dengan Logika Periode Jam
+        --------------------------------------------------------------
         HourlyOutput AS (
             SELECT 
-                h.rDept_ID,
-                CAST(h.xDate AS DATE) as xDate,
-                h.rPO_ID, 
-                CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
-                h.rEmpl_ID,
-                h.rWork_ID,
-                h.sCreateDate as sCreateDate, 
-                h.xQty
-            FROM lt_qty_receive h WITH (NOLOCK)
-            WHERE CAST(h.xDate AS DATE) = @currentDate 
-              AND h.rDept_ID = @pDeptID
+                rDept_ID, rPO_ID, xDate, xPOS, rEmpl_ID, rWork_ID, xPeriode,
+                SUM(xQty) AS TotalQty,
+                MAX(sCreateDate) AS xDateTime 
+            FROM (
+                SELECT 
+                    h.rDept_ID, 
+                    h.rPO_ID, 
+                    CAST(h.xDate AS DATE) as xDate,
+                    CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
+                    h.rEmpl_ID, 
+                    h.rWork_ID, 
+                    h.sCreateDate, 
+                    h.xQty,
+                    CASE 
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 6 AND 10 THEN 'JAM 10 AM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 11 AND 13 THEN 'JAM 02 PM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 14 AND 17 THEN 'JAM 05 PM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 18 AND 20 THEN 'JAM 08 PM'
+                        ELSE 'JAM 11 PM'
+                    END AS xPeriode
+                FROM lt_qty_receive h WITH (NOLOCK)
+                WHERE CAST(h.xDate AS DATE) = @currentDate 
+                  AND h.rDept_ID = @pDeptID
+            ) RawData
+            GROUP BY rDept_ID, rPO_ID, xDate, xPOS, rEmpl_ID, rWork_ID, xPeriode
         )
 
         --------------------------------------------------------------
-        -- 2. Kueri Utama
+        -- 3. Kueri Utama dengan Filter Periode Aktif
         --------------------------------------------------------------
         SELECT 
-            ISNULL(SI.xPOCombined, o.xPOS) AS xPO,
+            SI.xPOCombined AS xPO,
             SI.xMark,
+            o.xPeriode,
+            o.xPOS,
             d.xName AS xDeptName,
             w.xName AS xWorkName,
-            o.sCreateDate AS xDateTime,
-            dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
-            v.xTRealRate,
-            ROUND((v.xTRealRate / NULLIF(e.xInRate, 0)) * 100, 2) AS xConvertRate,
-            CAST(CASE 
-                WHEN e.xGroup LIKE '%SULAM LINE%' THEN REPLACE(e.xGroup, 'SULAM ', '')
-                ELSE 'NONE' 
-            END AS VARCHAR(20)) AS xLine,                    
-            CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
+            o.xDateTime,
             e.xEmplName,
+            e.xEmplCode,
             e.xGroup,
             e.xJoinDate,
-            o.xQty AS xQty,
-            ROUND(o.xQty * ISNULL(t.xPrice, 0), 3) AS xMoney,
-            ROUND(ISNULL(t.xPrice, 0), 3) AS xPrice,
-            e.xInRate,
-            CAST(CASE WHEN e.xInRate >= 80 THEN
-                CASE WHEN v.xTRealRate >= 80 THEN 'OK(>=80)'
-                     WHEN v.xTRealRate >= 60 THEN 'No Warning(60-79)'
-                     ELSE 'Warning(<60)'
-                END                 
-                ELSE '***'
+            dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
+            o.TotalQty AS xQty,
+            ROUND(ISNULL(t.xTarget, 0.0), 2) AS xTarget,
+            ROUND(ISNULL(t.xTarget, 0.0) * 3, 0) AS xTarget3Jam,
+            
+            ROUND(CASE WHEN ISNULL(t.xTarget, 0.0) <> 0 
+                       THEN o.TotalQty / (ISNULL(t.xTarget, 0.0) * CASE WHEN ISNULL(h.xHour, 0) > 0 THEN h.xHour ELSE 1 END) * 100.0 
+                       ELSE 0 END, 2) AS xRealRate,
+
+            ROUND(CASE WHEN ISNULL(t.xTarget, 0.0) > 0 
+                       THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 
+                       ELSE 0 END, 2) AS xTRealRate,
+
+            CAST(CASE 
+                WHEN (CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END) >= 80 THEN 'OK(>=80)'
+                WHEN (CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END) >= 60 THEN 'No Warning(60-79)'
+                ELSE 'Warning(<60)'
             END AS VARCHAR(18)) AS xInfo,
-            ROUND(CASE WHEN ISNULL(t.xTarget, 0) <> 0 
-                        THEN o.xQty / (t.xTarget * ISNULL(NULLIF(h.xHour, 0), 7)) * 100 
-                        ELSE 0 END, 3) AS xRealRate,
-            ROUND(t.xTarget, 2) AS xTarget
+
+            h.xHour, 
+            CAST(CASE 
+                WHEN e.xGroup LIKE '%SULAM LINE%' THEN REPLACE(e.xGroup, 'SULAM ', '')
+                ELSE e.xGroup 
+            END AS VARCHAR(50)) AS xLine
 
         FROM HourlyOutput o
         LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
-        INNER JOIN (
-            SELECT 
-                res.rEmpl_ID,
-                ROUND(SUM(CASE WHEN ISNULL(p.xTarget, 0) <> 0 
-                                THEN res.xQty / (p.xTarget * ISNULL(NULLIF(j.xHour, 0), 7)) * 100 
-                                ELSE 0 END), 3) AS xTRealRate
-            FROM HourlyOutput res
-            LEFT JOIN zv_worktime j WITH (NOLOCK) ON res.xDate = j.xDate AND res.rEmpl_ID = j.rEmpl_Id
-            LEFT JOIN ltx_target p WITH (NOLOCK) ON res.xPOS = CAST(p.xPO AS VARCHAR(50)) 
-                                                AND res.rWork_ID = p.rWork_ID 
-                                                AND res.rDept_ID = p.rDept_ID
-            GROUP BY res.rEmpl_ID
-        ) v ON o.rEmpl_ID = v.rEmpl_ID
-
         LEFT JOIN zt_working w ON o.rWork_ID = w.sID
-        LEFT JOIN zv_worktime h ON o.xDate = h.xDate AND o.rEmpl_ID = h.rEmpl_Id
         LEFT JOIN zt_dept d ON o.rDept_ID = d.sID
         LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
-        LEFT JOIN ltx_target t ON o.xPOS = CAST(t.xPO AS VARCHAR(50)) 
+        LEFT JOIN (SELECT * FROM zv_worktime WITH (NOLOCK) WHERE xDate = @currentDate) h ON o.rEmpl_ID = h.rEmpl_Id
+        LEFT JOIN ltx_target t ON LTRIM(RTRIM(SI.xPOName)) = LTRIM(RTRIM(t.xPO))
                                AND o.rWork_ID = t.rWork_ID 
                                AND o.rDept_ID = t.rDept_ID
+        
+        -- 🔥 FILTER UTAMA: Hanya proses SULAM dan Periode yang sedang berjalan
+        WHERE w.xName = 'SULAM' 
+          AND o.xPeriode = @activePeriode
 
-        ORDER BY xLine, e.xGroup, e.xEmplName, o.sCreateDate;
+        ORDER BY xLine, e.xEmplName;
       `);
 
     res.json({
       status: "success",
+      currentActivePeriode: result.recordset.length > 0 ? result.recordset[0].xPeriode : "No Data",
       filter: { 
         date: sDate, 
         deptId: 10266,
-        deptName: "SULAM" 
+        deptName: "SULAM",
+        process: "SULAM"
       },
       total: result.recordset.length,
       data: result.recordset
@@ -298,148 +797,280 @@ exports.getTargetSulamDay = async (req, res) => {
     res.status(500).json({ status: "error", message: error.message });
   }
 };
+
+
+// exports.getTargetSewingLODay = async (req, res) => {
+//   try {
+//     const pool = await poolPromise;
+    
+//     // Ambil tanggal hari ini (YYYY-MM-DD)
+//     const sDate = new Date().toISOString().slice(0, 10);
+
+//     const result = await pool.request()
+//       .input("pDate", sql.VarChar(10), sDate)
+//       .input("pDeptID", sql.Int, 10264) // ID Departemen Sewing LO
+//       .query(`
+//         DECLARE @currentDate DATETIME = CAST(@pDate AS DATE);
+
+//         --- 1. CTE untuk mengambil data dari tabel lt_qty_receive ---
+//         WITH HourlyOutput AS (
+//             SELECT 
+//                 h.rDept_ID,
+//                 CAST(h.xDate AS DATE) as xDate,
+//                 CAST(h.rPO_ID AS VARCHAR(50)) as xPO, 
+//                 h.rEmpl_ID,
+//                 h.rWork_ID,
+//                 h.sCreateDate as sCreateDate, 
+//                 h.xQty
+//             FROM lt_qty_receive h (NOLOCK)
+//             WHERE CAST(h.xDate AS DATE) = @currentDate 
+//               AND h.rDept_ID = @pDeptID
+//         )
+
+//         --------------------
+//         -- 2. Kueri Utama --
+//         --------------------
+//         SELECT 
+//             o.xPO,
+//             d.xName AS xDeptName,
+//             w.xName AS xWorkName,
+//             o.sCreateDate AS xDateTime,
+//             dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
+//             v.xTRealRate,
+//             ROUND((v.xTRealRate / NULLIF(e.xInRate, 0)) * 100, 2) AS xConvertRate,
+//             -- Logika Line: Menghapus kata 'SULAM ' agar lebih ringkas di display
+//             CAST(CASE 
+//                 WHEN e.xGroup LIKE '%Sewing Lo LINE%' THEN REPLACE(e.xGroup, 'Sewing Lo ', '')
+//                 ELSE 'NONE' 
+//             END AS VARCHAR(20)) AS xLine,                    
+//             CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
+//             e.xEmplName,
+//             e.xGroup,
+//             e.xJoinDate,
+//             o.xQty AS xQty,
+//             ROUND(o.xQty * ISNULL(t.xPrice, 0), 3) AS xMoney,
+//             ROUND(ISNULL(t.xPrice, 0), 3) AS xPrice,
+//             e.xInRate,
+//             CAST(CASE WHEN e.xInRate >= 80 THEN
+//                 CASE WHEN v.xTRealRate >= 80 THEN 'OK(>=80)'
+//                      WHEN v.xTRealRate >= 60 THEN 'No Warning(60-79)'
+//                      ELSE 'Warning(<60)'
+//                 END                 
+//                 ELSE '***'
+//             END AS VARCHAR(18)) AS xInfo,
+//             ROUND(CASE WHEN ISNULL(t.xTarget, 0) <> 0 
+//                         THEN o.xQty / (t.xTarget * ISNULL(NULLIF(h.xHour, 0), 7)) * 100 
+//                         ELSE 0 END, 3) AS xRealRate,
+//             ROUND(t.xTarget, 2) AS xTarget
+
+//         FROM HourlyOutput o
+//         -- Subquery Efisiensi Total per Karyawan
+//         INNER JOIN (
+//             SELECT 
+//                 res.rEmpl_ID,
+//                 ROUND(SUM(CASE WHEN ISNULL(p.xTarget, 0) <> 0 
+//                                 THEN res.xQty / (p.xTarget * ISNULL(NULLIF(j.xHour, 0), 7)) * 100 
+//                                 ELSE 0 END), 3) AS xTRealRate
+//             FROM HourlyOutput res
+//             LEFT JOIN zv_worktime(NOLOCK) j ON res.xDate = j.xDate AND res.rEmpl_ID = j.rEmpl_Id
+//             LEFT JOIN ltx_target(NOLOCK) p ON CAST(res.xPO AS VARCHAR(50)) = CAST(p.xPO AS VARCHAR(50)) 
+//                                             AND res.rWork_ID = p.rWork_ID 
+//                                             AND res.rDept_ID = p.rDept_ID
+//             GROUP BY res.rEmpl_ID
+//         ) v ON o.rEmpl_ID = v.rEmpl_ID
+
+//         LEFT JOIN zt_working w ON o.rWork_ID = w.sID
+//         LEFT JOIN zv_worktime h ON o.xDate = h.xDate AND o.rEmpl_ID = h.rEmpl_Id
+//         LEFT JOIN zt_dept d ON o.rDept_ID = d.sID
+//         LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
+//         LEFT JOIN ltx_target t ON CAST(o.xPO AS VARCHAR(50)) = CAST(t.xPO AS VARCHAR(50)) 
+//                                AND o.rWork_ID = t.rWork_ID 
+//                                AND o.rDept_ID = t.rDept_ID
+
+//         ORDER BY xLine, e.xGroup, e.xEmplName, o.sCreateDate;
+//       `);
+
+//     res.json({
+//       status: "success",
+//       filter: { 
+//         date: sDate, 
+//         deptId: 10266,
+//         deptName: "SULAM" 
+//       },
+//       total: result.recordset.length,
+//       data: result.recordset
+//     });
+
+//   } catch (error) {
+//     console.error("Error getTargetSulamDay:", error);
+//     res.status(500).json({ status: "error", message: error.message });
+//   }
+// };
+
+
+// exports.getTargetSewingDay = async (req, res) => {
+//   try {
+//     const pool = await poolPromise;
+    
+//     // Ambil tanggal hari ini (YYYY-MM-DD)
+//     const sDate = new Date().toISOString().slice(0, 10);
+
+//     const result = await pool.request()
+//       .input("pDate", sql.VarChar(10), sDate)
+//       .input("pDeptID", sql.Int, 10221) // ID Departemen Sewing
+//       .query(`
+//         DECLARE @currentDate DATETIME = CAST(@pDate AS DATE);
+
+//         --------------------------------------------------------------------
+//         -- 1. CTE untuk format PO gabungan (Agar sama dengan Linking/Sontex)
+//         --------------------------------------------------------------------
+//         WITH StyleInfo AS (
+//             SELECT
+//                 p.sID AS rPO_ID,
+//                 i.mID AS rStyle_ID,
+//                 i.xTagStr,
+//                 MAX(i.xPOPrefix + i.xPOMark) +
+//                 '(' +
+//                 STUFF((
+//                     SELECT '/' + i2.xPOMark
+//                     FROM et_shipment i2 WITH (NOLOCK)
+//                     WHERE i2.mID = i.mID
+//                       AND i2.xTagStr = i.xTagStr
+//                     FOR XML PATH(''), TYPE
+//                 ).value('.', 'varchar(max)'), 1, 1, '') +
+//                 ')' AS xPOCombined,
+//                 MAX(CASE WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser ELSE i.xPOPrefix + i.xPOMark END) AS xMark
+//             FROM et_shipment i WITH (NOLOCK)
+//             INNER JOIN pt_prod p WITH (NOLOCK) ON p.rShip_ID = i.sID
+//             WHERE i.xStatus = 1
+//             GROUP BY p.sID, i.mID, i.xTagStr
+//         ),
+
+//         HourlyOutput AS (
+//             SELECT 
+//                 h.rDept_ID,
+//                 CAST(h.xDate AS DATE) as xDate,
+//                 h.rPO_ID, 
+//                 CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
+//                 h.rEmpl_ID,
+//                 h.rWork_ID,
+//                 h.sCreateDate as sCreateDate, 
+//                 h.xQty
+//             FROM lt_qty_receive h WITH (NOLOCK)
+//             WHERE CAST(h.xDate AS DATE) = @currentDate 
+//               AND h.rDept_ID = @pDeptID
+//         )
+
+//         --------------------------------------------------------------
+//         -- 2. Kueri Utama
+//         --------------------------------------------------------------
+//         SELECT 
+//             ISNULL(SI.xPOCombined, o.xPOS) AS xPO,
+//             SI.xMark,
+//             d.xName AS xDeptName,
+//             w.xName AS xWorkName,
+//             o.sCreateDate AS xDateTime,
+//             dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
+//             v.xTRealRate,
+//             ROUND((v.xTRealRate / NULLIF(e.xInRate, 0)) * 100, 2) AS xConvertRate,
+//             CAST(CASE 
+//                 WHEN e.xGroup LIKE '%SULAM LINE%' THEN REPLACE(e.xGroup, 'SULAM ', '')
+//                 ELSE 'NONE' 
+//             END AS VARCHAR(20)) AS xLine,                    
+//             CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
+//             e.xEmplName,
+//             e.xGroup,
+//             e.xJoinDate,
+//             o.xQty AS xQty,
+//             ROUND(o.xQty * ISNULL(t.xPrice, 0), 3) AS xMoney,
+//             ROUND(ISNULL(t.xPrice, 0), 3) AS xPrice,
+//             e.xInRate,
+//             CAST(CASE WHEN e.xInRate >= 80 THEN
+//                 CASE WHEN v.xTRealRate >= 80 THEN 'OK(>=80)'
+//                      WHEN v.xTRealRate >= 60 THEN 'No Warning(60-79)'
+//                      ELSE 'Warning(<60)'
+//                 END                 
+//                 ELSE '***'
+//             END AS VARCHAR(18)) AS xInfo,
+//             ROUND(CASE WHEN ISNULL(t.xTarget, 0) <> 0 
+//                         THEN o.xQty / (t.xTarget * ISNULL(NULLIF(h.xHour, 0), 7)) * 100 
+//                         ELSE 0 END, 3) AS xRealRate,
+//             ROUND(t.xTarget, 2) AS xTarget
+
+//         FROM HourlyOutput o
+//         LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
+//         INNER JOIN (
+//             SELECT 
+//                 res.rEmpl_ID,
+//                 ROUND(SUM(CASE WHEN ISNULL(p.xTarget, 0) <> 0 
+//                                 THEN res.xQty / (p.xTarget * ISNULL(NULLIF(j.xHour, 0), 7)) * 100 
+//                                 ELSE 0 END), 3) AS xTRealRate
+//             FROM HourlyOutput res
+//             LEFT JOIN zv_worktime j WITH (NOLOCK) ON res.xDate = j.xDate AND res.rEmpl_ID = j.rEmpl_Id
+//             LEFT JOIN ltx_target p WITH (NOLOCK) ON res.xPOS = CAST(p.xPO AS VARCHAR(50)) 
+//                                                 AND res.rWork_ID = p.rWork_ID 
+//                                                 AND res.rDept_ID = p.rDept_ID
+//             GROUP BY res.rEmpl_ID
+//         ) v ON o.rEmpl_ID = v.rEmpl_ID
+
+//         LEFT JOIN zt_working w ON o.rWork_ID = w.sID
+//         LEFT JOIN zv_worktime h ON o.xDate = h.xDate AND o.rEmpl_ID = h.rEmpl_Id
+//         LEFT JOIN zt_dept d ON o.rDept_ID = d.sID
+//         LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
+//         LEFT JOIN ltx_target t ON o.xPOS = CAST(t.xPO AS VARCHAR(50)) 
+//                                AND o.rWork_ID = t.rWork_ID 
+//                                AND o.rDept_ID = t.rDept_ID
+
+//         ORDER BY xLine, e.xGroup, e.xEmplName, o.sCreateDate;
+//       `);
+
+//     res.json({
+//       status: "success",
+//       filter: { 
+//         date: sDate, 
+//         deptId: 10221,
+//         deptName: "SEWING" 
+//       },
+//       total: result.recordset.length,
+//       data: result.recordset
+//     });
+
+//   } catch (error) {
+//     console.error("Error getTargetSewingDay:", error);
+//     res.status(500).json({ status: "error", message: error.message });
+//   }
+// };
 
 
 exports.getTargetSewingLODay = async (req, res) => {
   try {
     const pool = await poolPromise;
-    
-    // Ambil tanggal hari ini (YYYY-MM-DD)
     const sDate = new Date().toISOString().slice(0, 10);
 
     const result = await pool.request()
       .input("pDate", sql.VarChar(10), sDate)
-      .input("pDeptID", sql.Int, 10264) // ID Departemen Sewing LO
+      .input("pDeptID", sql.Int, 10264)
       .query(`
         DECLARE @currentDate DATETIME = CAST(@pDate AS DATE);
+        DECLARE @currentHour INT = DATEPART(HOUR, GETDATE());
 
-        --- 1. CTE untuk mengambil data dari tabel lt_qty_receive ---
-        WITH HourlyOutput AS (
-            SELECT 
-                h.rDept_ID,
-                CAST(h.xDate AS DATE) as xDate,
-                CAST(h.rPO_ID AS VARCHAR(50)) as xPO, 
-                h.rEmpl_ID,
-                h.rWork_ID,
-                h.sCreateDate as sCreateDate, 
-                h.xQty
-            FROM lt_qty_receive h (NOLOCK)
-            WHERE CAST(h.xDate AS DATE) = @currentDate 
-              AND h.rDept_ID = @pDeptID
-        )
+        -- 1. Definisikan Periode Aktif
+        DECLARE @activePeriode VARCHAR(20) = 
+            CASE 
+                WHEN @currentHour BETWEEN 6 AND 10 THEN 'JAM 10 AM'
+                WHEN @currentHour BETWEEN 11 AND 13 THEN 'JAM 02 PM'
+                WHEN @currentHour BETWEEN 14 AND 17 THEN 'JAM 05 PM'
+                WHEN @currentHour BETWEEN 18 AND 20 THEN 'JAM 08 PM'
+                ELSE 'JAM 11 PM'
+            END;
 
-        --------------------
-        -- 2. Kueri Utama --
-        --------------------
-        SELECT 
-            o.xPO,
-            d.xName AS xDeptName,
-            w.xName AS xWorkName,
-            o.sCreateDate AS xDateTime,
-            dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
-            v.xTRealRate,
-            ROUND((v.xTRealRate / NULLIF(e.xInRate, 0)) * 100, 2) AS xConvertRate,
-            -- Logika Line: Menghapus kata 'SULAM ' agar lebih ringkas di display
-            CAST(CASE 
-                WHEN e.xGroup LIKE '%Sewing Lo LINE%' THEN REPLACE(e.xGroup, 'Sewing Lo ', '')
-                ELSE 'NONE' 
-            END AS VARCHAR(20)) AS xLine,                    
-            CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
-            e.xEmplName,
-            e.xGroup,
-            e.xJoinDate,
-            o.xQty AS xQty,
-            ROUND(o.xQty * ISNULL(t.xPrice, 0), 3) AS xMoney,
-            ROUND(ISNULL(t.xPrice, 0), 3) AS xPrice,
-            e.xInRate,
-            CAST(CASE WHEN e.xInRate >= 80 THEN
-                CASE WHEN v.xTRealRate >= 80 THEN 'OK(>=80)'
-                     WHEN v.xTRealRate >= 60 THEN 'No Warning(60-79)'
-                     ELSE 'Warning(<60)'
-                END                 
-                ELSE '***'
-            END AS VARCHAR(18)) AS xInfo,
-            ROUND(CASE WHEN ISNULL(t.xTarget, 0) <> 0 
-                        THEN o.xQty / (t.xTarget * ISNULL(NULLIF(h.xHour, 0), 7)) * 100 
-                        ELSE 0 END, 3) AS xRealRate,
-            ROUND(t.xTarget, 2) AS xTarget
-
-        FROM HourlyOutput o
-        -- Subquery Efisiensi Total per Karyawan
-        INNER JOIN (
-            SELECT 
-                res.rEmpl_ID,
-                ROUND(SUM(CASE WHEN ISNULL(p.xTarget, 0) <> 0 
-                                THEN res.xQty / (p.xTarget * ISNULL(NULLIF(j.xHour, 0), 7)) * 100 
-                                ELSE 0 END), 3) AS xTRealRate
-            FROM HourlyOutput res
-            LEFT JOIN zv_worktime(NOLOCK) j ON res.xDate = j.xDate AND res.rEmpl_ID = j.rEmpl_Id
-            LEFT JOIN ltx_target(NOLOCK) p ON CAST(res.xPO AS VARCHAR(50)) = CAST(p.xPO AS VARCHAR(50)) 
-                                            AND res.rWork_ID = p.rWork_ID 
-                                            AND res.rDept_ID = p.rDept_ID
-            GROUP BY res.rEmpl_ID
-        ) v ON o.rEmpl_ID = v.rEmpl_ID
-
-        LEFT JOIN zt_working w ON o.rWork_ID = w.sID
-        LEFT JOIN zv_worktime h ON o.xDate = h.xDate AND o.rEmpl_ID = h.rEmpl_Id
-        LEFT JOIN zt_dept d ON o.rDept_ID = d.sID
-        LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
-        LEFT JOIN ltx_target t ON CAST(o.xPO AS VARCHAR(50)) = CAST(t.xPO AS VARCHAR(50)) 
-                               AND o.rWork_ID = t.rWork_ID 
-                               AND o.rDept_ID = t.rDept_ID
-
-        ORDER BY xLine, e.xGroup, e.xEmplName, o.sCreateDate;
-      `);
-
-    res.json({
-      status: "success",
-      filter: { 
-        date: sDate, 
-        deptId: 10266,
-        deptName: "SULAM" 
-      },
-      total: result.recordset.length,
-      data: result.recordset
-    });
-
-  } catch (error) {
-    console.error("Error getTargetSulamDay:", error);
-    res.status(500).json({ status: "error", message: error.message });
-  }
-};
-
-
-exports.getTargetSewingDay = async (req, res) => {
-  try {
-    const pool = await poolPromise;
-    
-    // Ambil tanggal hari ini (YYYY-MM-DD)
-    const sDate = new Date().toISOString().slice(0, 10);
-
-    const result = await pool.request()
-      .input("pDate", sql.VarChar(10), sDate)
-      .input("pDeptID", sql.Int, 10221) // ID Departemen Sewing
-      .query(`
-        DECLARE @currentDate DATETIME = CAST(@pDate AS DATE);
-
-        --------------------------------------------------------------------
-        -- 1. CTE untuk format PO gabungan (Agar sama dengan Linking/Sontex)
-        --------------------------------------------------------------------
         WITH StyleInfo AS (
             SELECT
-                p.sID AS rPO_ID,
-                i.mID AS rStyle_ID,
-                i.xTagStr,
-                MAX(i.xPOPrefix + i.xPOMark) +
-                '(' +
-                STUFF((
-                    SELECT '/' + i2.xPOMark
-                    FROM et_shipment i2 WITH (NOLOCK)
-                    WHERE i2.mID = i.mID
-                      AND i2.xTagStr = i.xTagStr
-                    FOR XML PATH(''), TYPE
-                ).value('.', 'varchar(max)'), 1, 1, '') +
-                ')' AS xPOCombined,
+                p.sID AS rPO_ID, i.mID AS rStyle_ID, i.xTagStr,
+                MAX(i.xPOPrefix + i.xPOMark) AS xPOName,
+                MAX(i.xPOPrefix + i.xPOMark) + '(' +
+                STUFF((SELECT '/' + i2.xPOMark FROM et_shipment i2 WITH (NOLOCK) 
+                       WHERE i2.mID = i.mID AND i2.xTagStr = i.xTagStr FOR XML PATH(''), TYPE).value('.', 'varchar(max)'), 1, 1, '') + ')' AS xPOCombined,
                 MAX(CASE WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser ELSE i.xPOPrefix + i.xPOMark END) AS xMark
             FROM et_shipment i WITH (NOLOCK)
             INNER JOIN pt_prod p WITH (NOLOCK) ON p.rShip_ID = i.sID
@@ -448,100 +1079,133 @@ exports.getTargetSewingDay = async (req, res) => {
         ),
 
         HourlyOutput AS (
-            SELECT 
-                h.rDept_ID,
-                CAST(h.xDate AS DATE) as xDate,
-                h.rPO_ID, 
-                CAST(h.rPO_ID AS VARCHAR(50)) as xPOS, 
-                h.rEmpl_ID,
-                h.rWork_ID,
-                h.sCreateDate as sCreateDate, 
-                h.xQty
-            FROM lt_qty_receive h WITH (NOLOCK)
-            WHERE CAST(h.xDate AS DATE) = @currentDate 
-              AND h.rDept_ID = @pDeptID
+            SELECT rDept_ID, rPO_ID, xDate, rEmpl_ID, rWork_ID, xPeriode,
+                   SUM(xQty) AS TotalQty, MAX(sCreateDate) AS xDateTime 
+            FROM (
+                SELECT h.rDept_ID, h.rPO_ID, CAST(h.xDate AS DATE) as xDate, h.rEmpl_ID, h.rWork_ID, h.sCreateDate, h.xQty,
+                    CASE 
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 6 AND 10 THEN 'JAM 10 AM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 11 AND 13 THEN 'JAM 02 PM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 14 AND 17 THEN 'JAM 05 PM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 18 AND 20 THEN 'JAM 08 PM'
+                        ELSE 'JAM 11 PM'
+                    END AS xPeriode
+                FROM lt_qty_receive h WITH (NOLOCK)
+                WHERE CAST(h.xDate AS DATE) = @currentDate AND h.rDept_ID = @pDeptID
+            ) RawData GROUP BY rDept_ID, rPO_ID, xDate, rEmpl_ID, rWork_ID, xPeriode
         )
 
-        --------------------------------------------------------------
-        -- 2. Kueri Utama
-        --------------------------------------------------------------
         SELECT 
-            ISNULL(SI.xPOCombined, o.xPOS) AS xPO,
-            SI.xMark,
-            d.xName AS xDeptName,
-            w.xName AS xWorkName,
-            o.sCreateDate AS xDateTime,
+            SI.xPOCombined AS xPO, SI.xMark, o.xPeriode, d.xName AS xDeptName, w.xName AS xWorkName, o.xDateTime,
+            e.xEmplName, e.xEmplCode, e.xGroup, e.xJoinDate,
             dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
-            v.xTRealRate,
-            ROUND((v.xTRealRate / NULLIF(e.xInRate, 0)) * 100, 2) AS xConvertRate,
+            o.TotalQty AS xQty,
+            ROUND(ISNULL(t.xTarget, 0.0), 2) AS xTarget,
+            ROUND(ISNULL(t.xTarget, 0.0) * 3, 0) AS xTarget3Jam,
+            ROUND(CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END, 2) AS xTRealRate,
             CAST(CASE 
-                WHEN e.xGroup LIKE '%SULAM LINE%' THEN REPLACE(e.xGroup, 'SULAM ', '')
-                ELSE 'NONE' 
-            END AS VARCHAR(20)) AS xLine,                    
-            CAST(e.xEmplCode AS VARCHAR(30)) AS xEmplCode,
-            e.xEmplName,
-            e.xGroup,
-            e.xJoinDate,
-            o.xQty AS xQty,
-            ROUND(o.xQty * ISNULL(t.xPrice, 0), 3) AS xMoney,
-            ROUND(ISNULL(t.xPrice, 0), 3) AS xPrice,
-            e.xInRate,
-            CAST(CASE WHEN e.xInRate >= 80 THEN
-                CASE WHEN v.xTRealRate >= 80 THEN 'OK(>=80)'
-                     WHEN v.xTRealRate >= 60 THEN 'No Warning(60-79)'
-                     ELSE 'Warning(<60)'
-                END                 
-                ELSE '***'
+                WHEN (CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END) >= 80 THEN 'OK(>=80)'
+                WHEN (CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END) >= 60 THEN 'No Warning(60-79)'
+                ELSE 'Warning(<60)'
             END AS VARCHAR(18)) AS xInfo,
-            ROUND(CASE WHEN ISNULL(t.xTarget, 0) <> 0 
-                        THEN o.xQty / (t.xTarget * ISNULL(NULLIF(h.xHour, 0), 7)) * 100 
-                        ELSE 0 END, 3) AS xRealRate,
-            ROUND(t.xTarget, 2) AS xTarget
-
+            CAST(CASE WHEN e.xGroup LIKE '%Sewing Lo LINE%' THEN REPLACE(e.xGroup, 'Sewing Lo ', '') ELSE e.xGroup END AS VARCHAR(50)) AS xLine
         FROM HourlyOutput o
         LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
-        INNER JOIN (
-            SELECT 
-                res.rEmpl_ID,
-                ROUND(SUM(CASE WHEN ISNULL(p.xTarget, 0) <> 0 
-                                THEN res.xQty / (p.xTarget * ISNULL(NULLIF(j.xHour, 0), 7)) * 100 
-                                ELSE 0 END), 3) AS xTRealRate
-            FROM HourlyOutput res
-            LEFT JOIN zv_worktime j WITH (NOLOCK) ON res.xDate = j.xDate AND res.rEmpl_ID = j.rEmpl_Id
-            LEFT JOIN ltx_target p WITH (NOLOCK) ON res.xPOS = CAST(p.xPO AS VARCHAR(50)) 
-                                                AND res.rWork_ID = p.rWork_ID 
-                                                AND res.rDept_ID = p.rDept_ID
-            GROUP BY res.rEmpl_ID
-        ) v ON o.rEmpl_ID = v.rEmpl_ID
-
         LEFT JOIN zt_working w ON o.rWork_ID = w.sID
-        LEFT JOIN zv_worktime h ON o.xDate = h.xDate AND o.rEmpl_ID = h.rEmpl_Id
         LEFT JOIN zt_dept d ON o.rDept_ID = d.sID
         LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
-        LEFT JOIN ltx_target t ON o.xPOS = CAST(t.xPO AS VARCHAR(50)) 
-                               AND o.rWork_ID = t.rWork_ID 
-                               AND o.rDept_ID = t.rDept_ID
-
-        ORDER BY xLine, e.xGroup, e.xEmplName, o.sCreateDate;
+        LEFT JOIN ltx_target t ON LTRIM(RTRIM(SI.xPOName)) = LTRIM(RTRIM(t.xPO)) AND o.rWork_ID = t.rWork_ID AND o.rDept_ID = t.rDept_ID
+        WHERE o.xPeriode = @activePeriode
+        ORDER BY xLine, e.xEmplName;
       `);
 
-    res.json({
-      status: "success",
-      filter: { 
-        date: sDate, 
-        deptId: 10221,
-        deptName: "SEWING" 
-      },
-      total: result.recordset.length,
-      data: result.recordset
-    });
-
+    res.json({ status: "success", data: result.recordset });
   } catch (error) {
-    console.error("Error getTargetSewingDay:", error);
     res.status(500).json({ status: "error", message: error.message });
   }
 };
 
+exports.getTargetSewingDay = async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const sDate = new Date().toISOString().slice(0, 10);
+
+    const result = await pool.request()
+      .input("pDate", sql.VarChar(10), sDate)
+      .input("pDeptID", sql.Int, 10221)
+      .query(`
+        DECLARE @currentDate DATETIME = CAST(@pDate AS DATE);
+        DECLARE @currentHour INT = DATEPART(HOUR, GETDATE());
+
+        DECLARE @activePeriode VARCHAR(20) = 
+            CASE 
+                WHEN @currentHour BETWEEN 6 AND 10 THEN 'JAM 10 AM'
+                WHEN @currentHour BETWEEN 11 AND 13 THEN 'JAM 02 PM'
+                WHEN @currentHour BETWEEN 14 AND 17 THEN 'JAM 05 PM'
+                WHEN @currentHour BETWEEN 18 AND 20 THEN 'JAM 08 PM'
+                ELSE 'JAM 11 PM'
+            END;
+
+        WITH StyleInfo AS (
+            SELECT
+                p.sID AS rPO_ID, i.mID AS rStyle_ID, i.xTagStr,
+                MAX(i.xPOPrefix + i.xPOMark) AS xPOName,
+                MAX(i.xPOPrefix + i.xPOMark) + '(' +
+                STUFF((SELECT '/' + i2.xPOMark FROM et_shipment i2 WITH (NOLOCK) 
+                       WHERE i2.mID = i.mID AND i2.xTagStr = i.xTagStr FOR XML PATH(''), TYPE).value('.', 'varchar(max)'), 1, 1, '') + ')' AS xPOCombined,
+                MAX(CASE WHEN LEN(i.xOKUser) > 1 THEN i.xOKUser ELSE i.xPOPrefix + i.xPOMark END) AS xMark
+            FROM et_shipment i WITH (NOLOCK)
+            INNER JOIN pt_prod p WITH (NOLOCK) ON p.rShip_ID = i.sID
+            WHERE i.xStatus = 1
+            GROUP BY p.sID, i.mID, i.xTagStr
+        ),
+
+        HourlyOutput AS (
+            SELECT rDept_ID, rPO_ID, xDate, rEmpl_ID, rWork_ID, xPeriode,
+                   SUM(xQty) AS TotalQty, MAX(sCreateDate) AS xDateTime 
+            FROM (
+                SELECT h.rDept_ID, h.rPO_ID, CAST(h.xDate AS DATE) as xDate, h.rEmpl_ID, h.rWork_ID, h.sCreateDate, h.xQty,
+                    CASE 
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 6 AND 10 THEN 'JAM 10 AM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 11 AND 13 THEN 'JAM 02 PM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 14 AND 17 THEN 'JAM 05 PM'
+                        WHEN DATEPART(HOUR, h.sCreateDate) BETWEEN 18 AND 20 THEN 'JAM 08 PM'
+                        ELSE 'JAM 11 PM'
+                    END AS xPeriode
+                FROM lt_qty_receive h WITH (NOLOCK)
+                WHERE CAST(h.xDate AS DATE) = @currentDate AND h.rDept_ID = @pDeptID
+            ) RawData GROUP BY rDept_ID, rPO_ID, xDate, rEmpl_ID, rWork_ID, xPeriode
+        )
+
+        SELECT 
+            SI.xPOCombined AS xPO, SI.xMark, o.xPeriode, d.xName AS xDeptName, w.xName AS xWorkName, o.xDateTime,
+            e.xEmplName, e.xEmplCode, e.xGroup, e.xJoinDate,
+            dbo.lxfn_join_month(e.xJoinDate, @currentDate) AS xJoinMonth,
+            o.TotalQty AS xQty,
+            ROUND(ISNULL(t.xTarget, 0.0), 2) AS xTarget,
+            ROUND(ISNULL(t.xTarget, 0.0) * 3, 0) AS xTarget3Jam,
+            ROUND(CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END, 2) AS xTRealRate,
+            CAST(CASE 
+                WHEN (CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END) >= 80 THEN 'OK(>=80)'
+                WHEN (CASE WHEN ISNULL(t.xTarget, 0.0) > 0 THEN (o.TotalQty / (ISNULL(t.xTarget, 0.0) * 3)) * 100.0 ELSE 0 END) >= 60 THEN 'No Warning(60-79)'
+                ELSE 'Warning(<60)'
+            END AS VARCHAR(18)) AS xInfo,
+            CAST(CASE WHEN e.xGroup LIKE '%SEWING LINE%' THEN REPLACE(e.xGroup, 'SEWING ', '') ELSE e.xGroup END AS VARCHAR(50)) AS xLine
+        FROM HourlyOutput o
+        LEFT JOIN StyleInfo SI ON o.rPO_ID = SI.rPO_ID
+        LEFT JOIN zt_working w ON o.rWork_ID = w.sID
+        LEFT JOIN zt_dept d ON o.rDept_ID = d.sID
+        LEFT JOIN dbo.lxff_employee_entry_rate(@currentDate) e ON o.rEmpl_ID = e.sID
+        LEFT JOIN ltx_target t ON LTRIM(RTRIM(SI.xPOName)) = LTRIM(RTRIM(t.xPO)) AND o.rWork_ID = t.rWork_ID AND o.rDept_ID = t.rDept_ID
+        WHERE o.xPeriode = @activePeriode
+        ORDER BY xLine, e.xEmplName;
+      `);
+
+    res.json({ status: "success", data: result.recordset });
+  } catch (error) {
+    res.status(500).json({ status: "error", message: error.message });
+  }
+};
 
 async function getAllData() {
     const pool = await poolPromise;
@@ -859,7 +1523,7 @@ exports.getSummaryLO = async (req, res) => {
             .input("sDate", sql.Date, today)
             .input("pDeptID", sql.Int, 10264)
             //.execute("ltx_Sp_Target_Day");
-            .execute("tlsCOBA1_test_sp_Target_Day_04022026");
+              .execute("tlsCOBA1_test_sp_Target_Day_04022026");
 
         const rawData = result.recordset || [];
 
@@ -919,8 +1583,8 @@ exports.getSummarySulam = async (req, res) => {
         const result = await pool.request()
             .input("sDate", sql.Date, today)
             .input("pDeptID", sql.Int, 10266) // ID Khusus SULAM
-           // .execute("ltx_Sp_Target_Day");
-           .execute("tlsCOBA1_test_sp_Target_Day_04022026");
+            //.execute("ltx_Sp_Target_Day");
+            .execute("tlsCOBA1_test_sp_Target_Day_04022026");
 
         const rawData = result.recordset || [];
 
@@ -1010,7 +1674,7 @@ exports.getSummaryAllDepartments = async (req, res) => {
                 .input("seDate", sql.VarChar, seDate)
                 .input("pGroup", sql.VarChar, dept.group)
                 .input("pDeptID", sql.Int, dept.id)
-                .execute("ltx_Sp_Target_Person12")
+                .execute("ltx_Sp_Target_Person")
                 .then(result => ({
                     deptName: dept.name,
                     deptId: dept.id,
@@ -1100,7 +1764,6 @@ exports.getSummaryAllDepartments = async (req, res) => {
         return res.status(500).json({ error: err.message });
     }
 };
-
 
 
 exports.getExpedisi = async (req, res) => {

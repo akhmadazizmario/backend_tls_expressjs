@@ -136,3 +136,20 @@ exports.logout = (req, res) => {
   res.clearCookie('token');
   res.json({ message: 'Logout berhasil' });
 };
+
+exports.getMyAccess = async (req, res) => {
+  try {
+    const access = await UserPageAccess.findAll({
+      where: {
+        nopegawai: req.user.nopegawai,
+        can_access: true
+      },
+      include: [{ model: Page, attributes: ['code'] }]
+    });
+
+    const pages = access.map(a => a.Page.code);
+    return res.json({ pages });
+  } catch (error) {
+    return res.status(500).json({ message: 'Server error', error });
+  }
+};

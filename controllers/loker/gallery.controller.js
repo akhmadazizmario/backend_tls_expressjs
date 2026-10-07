@@ -88,28 +88,3 @@ exports.getGalleryHome = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
-
-
-exports.updateGallery = async (req, res) => {
-  try {
-    const gallery = await Gallery.findByPk(req.params.id);
-    if (!gallery) return res.status(404).json({ message: "Data tidak ditemukan" });
-
-    if (req.file && gallery.image) {
-      const oldPath = path.join(
-        __dirname,
-        "../../uploads/gallery",
-        gallery.image
-      );
-      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-    }
-
-    await gallery.update({
-      image: req.file ? req.file.filename : gallery.image
-    });
-
-    res.json({ success: true, data: gallery });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};

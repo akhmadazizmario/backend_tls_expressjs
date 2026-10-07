@@ -179,7 +179,8 @@ exports.getLast5DaysFinish1 = async (req, res) => {
             const query = await pool.request()
                 .input("sDate", sql.Date, sDate)
                 .input("pDeptID", sql.Int, deptID)
-                .execute("ltx_Sp_Target_Day");
+                //.execute("ltx_Sp_Target_Day");
+                .execute("tlsCOBA1_test_sp_Target_Day_04022026");
 
             let rows = query.recordset || [];
 
@@ -259,7 +260,7 @@ exports.getSummaryAllLines1 = async (req, res) => {
         const sql = require("mssql");
 
         const pDeptID = 10221;
-        const pGroup = "STICK";
+        const pGroup = "SOOM SONTEX STICK";
 
         // =============================================
         // PERIODE OTOMATIS (1-15 / 16-akhir bulan)
@@ -292,7 +293,7 @@ exports.getSummaryAllLines1 = async (req, res) => {
             .input("pGroup", sql.VarChar, pGroup)
             .input("sbDate", sql.VarChar, sbDate)
             .input("seDate", sql.VarChar, seDate)
-            .execute("ltx_Sp_Target_Person12");
+            .execute("ltx_Sp_Target_Person");
 
         const data = result.recordset || [];
 
@@ -300,10 +301,11 @@ exports.getSummaryAllLines1 = async (req, res) => {
         // DAFTAR LINE VALID
         // =============================================
         const allowedLines = [
-            "STICK LINE A01", "STICK LINE A02", "STICK LINE A03", "STICK LINE A04", "STICK LINE A05",
-            "STICK LINE A06", "STICK LINE A07", "STICK LINE A08", "STICK LINE A09", "STICK LINE A10",
-            "STICK LINE B01", "STICK LINE B02", "STICK LINE B03", "STICK LINE B04", "STICK LINE B05",
-            "STICK LINE B06", "STICK LINE B07", "STICK LINE B08", "STICK LINE B09", "STICK LINE B10",
+            "SOOM SONTEX STICK A", "SOOM SONTEX STICK B", "SOOM SONTEX STICK D",
+            "SOOM SONTEX STICK E", "SOOM SONTEX STICK F", "SOOM SONTEX STICK G",
+            "SOOM SONTEX STICK H", "SOOM SONTEX STICK I", "SOOM SONTEX STICK J",
+            "SOOM SONTEX STICK K", "SOOM SONTEX STICK L", "SOOM SONTEX STICK M",
+            "SOOM SONTEX STICK N", "SOOM SONTEX STICK O", "SOOM SONTEX STICK P",
         ];
 
         // =============================================

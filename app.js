@@ -1,6 +1,6 @@
 const express = require('express');
-const cron = require('node-cron');
 const http = require('http'); // Tambahan untuk socket.io
+const cron = require('node-cron');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const bodyParser = require('body-parser');
@@ -8,6 +8,7 @@ const { Server } = require('socket.io');
 const firebaseAdmin = require('firebase-admin');
 const serviceAccount = require('./tlsiapp-firebase-adminsdk-fbsvc-9a4baefb5b.json');
 const app = express();
+
 app.use(express.json({ limit: '50mb' })); 
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 const server = http.createServer(app); // Ubah app.listen jadi server.listen
@@ -17,14 +18,9 @@ firebaseAdmin.initializeApp({
   credential: firebaseAdmin.credential.cert(serviceAccount)
 });
 
-// TAMBAH LIMIT BODY UNTUK MENERIMA BASE64 TTD
-app.use(express.json({ limit: '50mb' })); 
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
-app.use(bodyParser.json({ limit: '50mb' }));
-
 app.use(cors({
   // origin: 'http://localhost:5173',
-   origin: ['http://localhost:5173'],
+   origin: ['http://localhost:5173', 'http://192.168.7.16', 'http://localhost:3001', 'http://192.168.7.16:8090', 'https://rekrutmen-pttlsi.my.id', 'http://192.168.7.16:9001', 'https://mytlsi.my.id'],
   credentials: true
 }));
 
@@ -41,6 +37,7 @@ const userRoutes = require('./routes/userRoutes');
 const profileRoutes = require("./routes/profile");
 const ekspedisiRoutes = require('./routes/ekspedisiRoutes');
 const suratRoutes = require('./routes/suratmaker');
+
 const chatRoutes = require('./routes/chatRoutes');
 const complainBuilding = require('./routes/complainBuilding');
 
@@ -68,7 +65,10 @@ const lokerRoutes = require('./routes/loker/loker');
 const pelamarRoutes = require('./routes/loker/pelamar');
 const contactRoutes = require("./routes/contact");
 // planning erp
+// Import route
 const planningOfficeRoutes = require("./routes/planningerp/planningOffice");
+const testPPCPlanBaru = require('./routes/target/plan_ppc/Planningprodroutesbaru');
+
 // komentar komplain it
 const komentarRoutes = require('./routes/komentarkomplainit/komentarKomplainIt');
 // Target
@@ -83,30 +83,27 @@ const sontextvRoutes = require("./routes/tv/sontexRoutes");
 const sulamtvRoutes = require("./routes/tv/sulamRoutes");
 const linkingatvRoutes = require("./routes/tv/linkingaRoutes");
 const linkingbtvRoutes = require("./routes/tv/linkingbRoutes");
-const linkingctvRoutes = require("./routes/tv/linkingcRoutes");
 const officetvRoutes = require("./routes/tv/officeRoutes");
 const sewingtvRoutes = require("./routes/tv/sewingRoutes");
 const lotvRoutes = require("./routes/tv/loRoutes");
 //tvbaru
 const tvBaruRts = require("./routes/tv/tv-baru/indeextvbaruRoutes");
-
-const blogRekrutmenRoutes = require("./routes/loker/blog/blogRecruitment.routes");
-const galeryRekrutmenRoutes = require("./routes/loker/galeri/gallery.routes");
-const FormFcoRoutes = require("./routes/fco/form.routes");
+const Tvfinishing = require("./routes/tv/tv-finishing/FinishingRoutes");
 //tv-new
 const LinkingAtargetRoutes = require('./routes/tv/tv-new/linkingaRoutesnew');
 
-// cek apar
-const checkaparRoutes = require("./routes/fco/aparRoutes");
-const checkaparQuestion = require("./routes/fco/aparQuestion");
+const galeryRekrutmenRoutes = require("./routes/loker/galeri/gallery.routes");
+const FormFcoRoutes = require("./routes/fco/form.routes");
+// cek apar fco
 const ApartlsQuestRoutes = require("./routes/fco/apar_tls/aparQuestionsRoutes");
 const ApartlsRoutes = require("./routes/fco/apar_tls/aparTlsRoutes");
 const AparCheckRoutes = require("./routes/fco/apar_tls/aparCheckRoutes");
+
 //Lining 
 const TestLiningRoutes = require("./routes/target/testLiningRoutes");
-const knittingMatchRoutes = require("./routes/target/knittingMatchRoutes");
 // penerimaan barang
 const lapTerimaBarangA1toA2Routes = require("./routes/target/lapTerimaBarangA1toA2Routes")
+
 //
 const inputanAccRoutes = require('./routes/target/inputanAccRoutes');
 // kebersaihan GA
@@ -114,27 +111,22 @@ const categoriescleaningRoutes = require('./routes/lap_kebersihan/categoriesclea
 const questionscleaningRoutes = require('./routes/lap_kebersihan/questionscleaning.routes');
 const inspectioncleaningRoutes = require('./routes/lap_kebersihan/inspectioncleaning.routes');
 
+// inventory item gudang
 const itemRoutes = require('./routes/gudang/itemRoutes');
 const requestRoutes = require('./routes/gudang/requestRoutes');
 const itemnostockRoutes = require('./routes/gudang/itemnostockRoutes');
+
 //
 const indexPersenTarget = require('./routes/target/target_persen/indexPersenRoutes');
 const linkingpergedungController = require('./routes/target/linking_pergedung/linkingpergedungRoutes');
 const finishingpergedungController = require('./routes/target/finishing_pergedung/finishingpergedungRoutes');
-const testGedungfinishing =  require('./routes/target/finishing_pergedung/testgedungRoutes');
 // plan ppc
 const testPPCPlan =  require('./routes/target/plan_ppc/planppcRoutes');
 //poeks
 const poeks = require('./routes/target/poeks/poeks');
-//poeks linking
-const poekslinking = require('./routes/target/poeks/poekslinking');
 
 // car booking
 const carBooking = require('./routes/car_booking/CarbookRoutes');
-
-//sinkronisasi
-const synkronisasiRoutes = require('./routes/synkronisasiRoutes');
-const { syncDataKemarin } = require('./controllers/sinkronisasi/indexController');
 
 // retur panel
 const returPanel = require('./routes/target/retur_panel/returPanelRoutes');
@@ -142,6 +134,13 @@ const returPanel = require('./routes/target/retur_panel/returPanelRoutes');
 // pkwtHRD
 const pkwtHRD = require('./routes/pkwthrd/employeeRoutes');
 
+// indexpolaporanterima
+const indexpolaporanterima = require('./routes/po/indexPORoutes');
+const poLKProduction = require('./routes/po/poLinkingRoutes');
+
+//sinkronisasi
+const synkronisasiRoutes = require('./routes/synkronisasiRoutes');
+const { syncDataKemarin } = require('./controllers/sinkronisasi/indexController');
 const {
   startAutoSync
 } = require("./controllers/tv/summaryReceive.controller");
@@ -155,23 +154,24 @@ const {
   startAutoSyncLo
 } = require("./controllers/tv/jmlKaryawanLoController");
 const { startCronPelengkap } = require("./controllers/target/linking_pergedung/linkingpergedungController");
-// const { startCronSyncPPC } = require("./controllers/target/planningppc/planningController");
 
-// const strtAutomateSendEmailFinishing = require("./automate_email/autoSendSummaryfinishing");
 //uac
 const isAdmin = require('./middleware/isAdmin');
 const uacPages = require('./routes/uac/pages');
 const uacUserPageAccess = require('./routes/uac/userPageAccess');
+
 
 /////////////////////////// RULES API //////////////////////////////////////////////////
 
 app.use('/api/auth', authRoutes);
 app.use('/api', protectedRoutes);
 app.use('/api/suratjalan', suratjalanRoutes);
+
 // Static folder untuk akses file barcode
 app.use('/api/uploads', express.static('uploads'));
 // Routes complain
 app.use('/api/complains', complainRoutes);
+
 // user
 app.use('/api/users', userRoutes);
 app.use("/api/profile", profileRoutes);
@@ -184,31 +184,43 @@ app.use("/api/emaillinking01", emailLinking01);
 
 // biar file profil bisa diakses via URL
 app.use("/uploads", express.static("uploads"));
+
 // Routes department
 const departmentRoutes = require("./routes/departmentRoutes");
 app.use("/api/departments", departmentRoutes);
+
 //ekspedisi scan
 app.use("/api/ekspedisi", ekspedisiRoutes);
+
 //suratmaker
 app.use('/api/suratmaker', suratRoutes);
+
 //chat
 app.use('/api/chats', chatRoutes);
+
 // Routes
 app.use('/api/buildingcomplain', complainBuilding);
+
 //barcode
 app.use('/api/barcode-requests', barcodeRequestRoutes);
+
 // inventory IT
 app.use("/api/barangit", BarangItRoutes);
 app.use("/api/pesanan-barang-it", PesananItRoutes);
-//komplain IT
+
+//
 app.use("/api/komplainit", KomplainItRoutes);
+
 // Import routes idp po
 app.use('/api/idp-po', idpPoRoutes);
+
 //daftar komputer
 app.use('/api/komputer', komputerRoutes);
+
 // gudang
 app.use('/api/gudang', gudangRoutes);
-app.use('/api/pesanan-gudang', pesanangudangRoutes);
+app.use('/api/pesanan-gudang', pesanangudangRoutes)
+
 //loker
 app.use('/api/loker', lokerRoutes);
 app.use('/api/rekruitment-tlsi', pelamarRoutes);
@@ -231,66 +243,64 @@ app.use(`/api/tv-sontex`, sontextvRoutes);
 app.use(`/api/tv-sulam`, sulamtvRoutes);
 app.use(`/api/tv-linkinga`, linkingatvRoutes);
 app.use(`/api/tv-linkingb`, linkingbtvRoutes);
-app.use(`/api/tv-linkingc`, linkingctvRoutes);
 app.use(`/api/tv-office`, officetvRoutes);
 app.use(`/api/tv-sewing`, sewingtvRoutes);
 app.use(`/api/tv-lo`, lotvRoutes);
 // tv- new
 app.use('/api/tv-target-linkinga', LinkingAtargetRoutes);
 app.use('/api/tv-baru', tvBaruRts);
+app.use('/api/tv-finishing', Tvfinishing);
 
-// blog rekruitmen
-app.use('/api/blog-recruitment', blogRekrutmenRoutes);
 app.use('/api/gallery-rekrutmen', galeryRekrutmenRoutes);
 app.use('/api/form-fco', FormFcoRoutes);
-//cek apar
-app.use('/api/apar', checkaparRoutes);
-app.use('/api/apar-question', checkaparQuestion);
+// cek apar fco
 app.use('/api/apartlsquestion', ApartlsQuestRoutes);
 app.use('/api/apartls', ApartlsRoutes);
 app.use('/api/apartlscheck', AparCheckRoutes);
 // lining
 app.use('/api/test-lining', TestLiningRoutes);
-app.use('/api/knitting-match', knittingMatchRoutes);
+//lapterima barang a1 to a2
+app.use("/api/terima-warehouse", lapTerimaBarangA1toA2Routes);
 //uac
 app.use('/api/uac/pages', uacPages);
 app.use('/api/uac/user-page-access', uacUserPageAccess);
-//lapterima barang a1 to a2
-app.use("/api/terima-warehouse", lapTerimaBarangA1toA2Routes);
 //
 app.use('/api/inputan-acc', inputanAccRoutes);
 // kebersihan GA
 app.use('/api/categoriescleaning', categoriescleaningRoutes);
 app.use('/api/questionscleaning', questionscleaningRoutes);
 app.use('/api/inspectioncleaning', inspectioncleaningRoutes);
-//
+//inventory gudang
 app.use('/api/item', itemRoutes);
 app.use('/api/request', requestRoutes);
 app.use('/api/itemnostock', itemnostockRoutes);
+
 // 
 app.use('/api/report-operator', indexPersenTarget);
 app.use('/api/receive', linkingpergedungController);
 app.use('/api/receivefinishing',finishingpergedungController);
-app.use('/api/test-gedung', testGedungfinishing);
-// plan ppc
-app.use('/api/planppc', testPPCPlan);
-// poeks
-app.use('/api/poeks', poeks);
-app.use('/api/poekslinking', poekslinking);
+
 //car booking
 app.use('/api/carbook', carBooking);
+
+// plan ppc
+app.use('/api/planppc', testPPCPlan);
+app.use('/api/planppcbaru', testPPCPlanBaru);
+
+// poeks
+app.use('/api/poeks', poeks)
 // retur panel
 app.use('/api/returhasilperbaikandantolakan', returPanel);
 // pkwt hrd
 app.use('/api/pkwthrd', pkwtHRD);
 
-//synkronisasi
+// indexpolaporanterima
+app.use("/api/laporan-terima", indexpolaporanterima);
+app.use("/api/laporan-po-linking", poLKProduction);
+
 // Routes HTTP
 app.use('/api', synkronisasiRoutes);
-
-// strtAutomateSendEmailFinishing();
-
-// aktifkan auto sync 2 jam
+// aktifkan auto sync 1 jam
 startAutoSync();
 //sontex
 startAutoSyncSontex();
@@ -298,7 +308,6 @@ startAutoSyncLinking();
 startAutoSyncLo();
 // AKTIFKAN SINKRONISASI CRON JAM 6 PAGI
 startCronPelengkap();
-//startCronSyncPPC();
 
 cron.schedule('0 3 * * *', async () => {
   console.log(`[${new Date().toISOString()}] Menjalankan CRON Upsert Jam 03:00 Subuh...`);
@@ -311,8 +320,9 @@ cron.schedule('0 3 * * *', async () => {
 const io = new Server(server, {
   cors: {
     // origin: 'http://localhost:5173',
-     origin: ['http://localhost:5173'],
-    methods: ['GET', 'POST', 'PUT', 'DELETE']
+    origin: ['http://localhost:5173', 'http://192.168.7.16', 'http://localhost:3001', 'http://192.168.7.16:8090', 'https://rekrutmen-pttlsi.my.id', 'http://192.168.7.16:9001', 'https://mytlsi.my.id'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true
   }
 });
 

@@ -34,6 +34,73 @@ exports.getById = async (req, res) => {
 };
 
 // CREATE
+// exports.create = async (req, res) => {
+//   try {
+//     const { nomor_surat, kendaraan, style, idp_no, kirim_ke, alamat, tanggal, pack, items } = req.body;
+//     const surat = await SuratMaker.create({ nomor_surat, kendaraan, style, idp_no, kirim_ke, alamat, tanggal, pack });
+
+//     if (items && items.length > 0) {
+//       const mappedItems = items.map(i => ({ ...i, suratmaker_id: surat.id }));
+//       await SuratMakerItem.bulkCreate(mappedItems);
+//     }
+
+//     const result = await SuratMaker.findByPk(surat.id, {
+//       include: [{ model: SuratMakerItem, as: 'items' }]
+//     });
+
+//     // 🔥 kirim ke semua client
+//     const io = req.app.get("io");
+//     io.emit("suratmaker:new", result);
+
+//     res.status(201).json(result);
+//   } catch (err) {
+//     res.status(500).json({ error: err.message });
+//   }
+// };
+// exports.create = async (req, res) => {
+//   try {
+//     const { nomor_surat, kendaraan, style, idp_no, kirim_ke, alamat, tanggal, pack, items } = req.body;
+    
+//     // Normalisasi data utama
+//     const normalizedData = {
+//       nomor_surat: nomor_surat ? nomor_surat.toUpperCase() : null,
+//       kendaraan: kendaraan ? kendaraan.toUpperCase() : null,
+//       style: style ? style.toUpperCase() : null,
+//       idp_no: idp_no ? idp_no.toUpperCase() : null,
+//       kirim_ke: kirim_ke ? kirim_ke.toUpperCase() : null,
+//       alamat: alamat, // Alamat tidak perlu uppercase
+//       tanggal: tanggal,
+//       pack: pack
+//     };
+
+//     const surat = await SuratMaker.create(normalizedData);
+
+//     if (items && items.length > 0) {
+//       // Normalisasi data item sebelum disimpan
+//       const mappedItems = items.map(i => ({
+//         ...i,
+//         suratmaker_id: surat.id,
+//         nama_barang: i.nama_barang ? i.nama_barang.toUpperCase() : null,
+//         warna: i.warna ? i.warna.toUpperCase() : null,
+//         size: i.size ? i.size.toUpperCase() : null,
+//         qty: i.qty === '' || i.qty == null ? 0 : i.qty,
+//       }));
+//       await SuratMakerItem.bulkCreate(mappedItems);
+//     }
+
+//     const result = await SuratMaker.findByPk(surat.id, {
+//       include: [{ model: SuratMakerItem, as: 'items' }]
+//     });
+
+//     // Kirim ke semua client
+//     const io = req.app.get("io");
+//     io.emit("suratmaker:new", result);
+
+//     res.status(201).json(result);
+//   } catch (err) {
+//     res.status(500).json({ error: err.message });
+//   }
+// };
 exports.create = async (req, res) => {
   try {
     const { nomor_surat, kendaraan, style, idp_no, kirim_ke, alamat, tanggal, pack, items } = req.body;
@@ -150,6 +217,28 @@ exports.allNomor = async (req, res) => {
 };
 
 // Search nomor_surat by query
+// exports.searchNomor = async (req, res) => {
+//   try {
+//     const { q } = req.query;
+//     if (!q) return res.json([]);
+
+//     const suratMaker = await SuratMaker.findAll({
+//       where: {
+//         nomor_surat: {
+//           [Op.like]: `%${q}%`
+//         }
+//       },
+//       limit: 10,
+//       order: [['created_at', 'DESC']],
+//       attributes: ['nomor_surat']
+//     });
+
+//     const results = suratMaker.map(sj => ({ id: sj.nomor_surat, label: sj.nomor_surat }));
+//     res.json(results);
+//   } catch (error) {
+//     res.status(500).json({ error: error.message });
+//   }
+// };
 exports.searchNomor = async (req, res) => {
   try {
     const { q } = req.query;
@@ -174,6 +263,385 @@ exports.searchNomor = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 }
+//   try {
+//     const { nomorsurat } = req.query;
+//     if (!nomorsurat) {
+//       return res.status(400).send("Parameter nomorsurat wajib diisi");
+//     }
+
+//     const nomorArray = nomorsurat.split(",").map(n => n.trim()).filter(Boolean);
+
+//     const suratMakerList = await SuratMaker.findAll({
+//       where: { nomor_surat: nomorArray },
+//       include: { model: SuratMakerItem, as: "items" },
+//       order: [["tanggal", "DESC"]],
+//     });
+
+//     if (suratMakerList.length === 0) {
+//       return res.status(404).send("Data surat jalan tidak ditemukan");
+//     }
+
+//     const html = `
+//     <html>
+//     <head>
+//       <style>
+//         @page { size: 216mm 140mm; margin: 5mm; }
+//         body { font-family: "Courier New", monospace; font-size: 10pt; }
+
+//         .header { width: 100%; margin-bottom: 6px; }
+//         .header td { vertical-align: top; font-size: 10pt; }
+
+//         .info { width: 100%; margin-bottom: 8px; }
+//         .info td { font-size: 10pt; padding: 2px 4px; }
+
+//         .items { width: 100%; border: 1px solid #000; border-collapse: collapse; margin-top: 4px; }
+//         .items th, .items td { border: 1px solid #000; padding: 3px; text-align: center; }
+//         .items th { background: #ffffffff; font-weight: bold; font-size: 9pt; }
+//         .items td { font-size: 9pt; }
+
+//         .subtotal td { font-weight: bold; }
+
+//         .total-box {
+//           border: 1px solid #000;
+//           padding: 4px;
+//           margin-top: 6px;
+//           font-weight: bold;
+//           font-size: 10pt;
+//         }
+
+//         .signature { margin-top: 20px; width: 100%; font-size: 9pt; text-align: center; }
+//         .signature td { padding-top: 25px; }
+//       </style>
+//     </head>
+//     <body>
+//       ${suratMakerList.map((sj) => {
+//         const d = new Date(sj.tanggal);
+//         const tanggalFormatted = `${String(d.getUTCDate()).padStart(2,"0")} ${d.toLocaleString("id-ID",{month:"long"})} ${d.getUTCFullYear()}`;
+
+//         const sizeList = ["XS","S","M","L","XL","2XL"];
+//         const warnaList = [...new Set(sj.items.map(it => it.warna))];
+//         const slotKosong = 8 - warnaList.length;
+
+//         const totalPerSize = {};
+//         sizeList.forEach(s => totalPerSize[s] = 0);
+//         sj.items.forEach(it => {
+//           if (sizeList.includes(it.size)) {
+//             totalPerSize[it.size] += it.qty;
+//           }
+//         });
+//         const totalPcs = Object.values(totalPerSize).reduce((a,b) => a+b,0);
+
+//         return `
+//         <table class="header">
+//           <tr>
+//             <td style="font-size:16pt;"><b><img src="data:image/png;base64,${logoBase64}" style="width: 80px; height: auto;" alt="Logo" />&nbsp;&nbsp;PT TRI LESTARI SANDANG INDUSTRI</b></td>
+//             <td align="right"><b>TEGAL</b>, ${tanggalFormatted}</td>
+//           </tr>
+//         </table>
+
+//         <table class="info">
+//           <tr>
+//             <td>Surat Jalan : ${sj.nomor_surat}</td>
+//             <td>Kirim Ke : ${sj.kirim_ke}</td>
+//           </tr>
+//           <tr>
+//             <td>Dengan Kendaraan : ${sj.kendaraan}</td>
+//             <td>Alamat : ${sj.alamat}</td>
+//           </tr>
+//           <tr>
+//             <td>STLE NO : ${sj.style || "-"}</td>
+//             <td>IDP NO : ${sj.idp_no || "-"}</td>
+//           </tr>
+//         </table>
+
+//         <table class="items">
+//           <thead>
+//             <tr>
+//               <th rowspan="2">Nama Barang</th>
+//               <th rowspan="2">Warna</th>
+//               <th colspan="${sizeList.length}">Qty / Size</th>
+//               <th rowspan="2">Keterangan</th>
+//             </tr>
+//             <tr>
+//               ${sizeList.map(s=>`<th>${s}</th>`).join("")}
+//             </tr>
+//           </thead>
+//           <tbody>
+//             ${(() => {
+//               let rows = "";
+//               let firstRow = true;
+
+//               warnaList.forEach(warna => {
+//                 rows += "<tr>";
+
+//                 if (firstRow) {
+//                   const namaBarangText = [...new Set(sj.items.map(it => it.nama_barang))].join(", ");
+//                   rows += `<td rowspan="8">${namaBarangText}</td>`;
+//                 }
+
+//                 rows += `<td>${warna}</td>`;
+
+//                 sizeList.forEach(size => {
+//                   const qty = sj.items.find(it => it.warna === warna && it.size === size)?.qty || "";
+//                   rows += `<td>${qty}</td>`;
+//                 });
+
+//                 if (firstRow) {
+//                   const ketText = [...new Set(sj.items.map(it => it.keterangan || ""))].join(", ");
+//                   rows += `<td rowspan="8">${ketText}</td>`;
+//                   firstRow = false;
+//                 }
+
+//                 rows += "</tr>";
+//               });
+
+//               for (let i=0; i<slotKosong; i++) {
+//                 rows += `<tr><td>&nbsp;</td>${sizeList.map(()=>"<td>&nbsp;</td>").join("")}</tr>`;
+//               }
+
+//               rows ;
+
+//               return rows;
+//             })()}
+//           </tbody>
+//         </table>
+
+//         <div class="total-box">
+//           Total: ${totalPcs} Pcs = ${sj.pack || "-"} Pack
+//         </div>
+
+//         <table class="signature">
+//           <tr>
+//             ${["Tanda Terima","Satpam","Supir","Mengetahui","Hormat Kami"].map(t => 
+//               `<td>${t}<br><br><br>(______________)</td>`
+//             ).join("")}
+//           </tr>
+//         </table>
+//         <div style="page-break-after: always;"></div>
+//         `;
+//       }).join("")}
+//     </body>
+//     </html>
+//     `;
+
+//     const browser = await puppeteer.launch({ args: ["--no-sandbox","--disable-setuid-sandbox"] });
+//     const page = await browser.newPage();
+//     await page.setContent(html, { waitUntil: "networkidle0" });
+
+//     const pdfBuffer = await page.pdf({
+//       width: "215.9mm",
+//       height: "139.7mm",
+//       printBackground: true,
+//       margin: { top: "5mm", right: "5mm", bottom: "5mm", left: "5mm" },
+//     });
+
+//     await browser.close();
+
+//     res.setHeader("Content-Type", "application/pdf");
+//     res.setHeader("Content-Disposition", "attachment; filename=multiple_suratjalan.pdf");
+//     res.send(pdfBuffer);
+
+//   } catch (err) {
+//     console.error("PDF Generation Error:", err);
+//     res.status(500).json({ message: "Terjadi kesalahan saat generate PDF", error: err.message, stack: err.stack });
+//   }
+// };
+
+// exports.exportMultiplePdf = async (req, res) => {
+//   try {
+//     const { nomorsurat } = req.query;
+//     if (!nomorsurat) {
+//       return res.status(400).send("Parameter nomorsurat wajib diisi");
+//     }
+
+//     const nomorArray = nomorsurat.split(",").map(n => n.trim()).filter(Boolean);
+
+//     const suratMakerList = await SuratMaker.findAll({
+//       where: { nomor_surat: nomorArray },
+//       include: { model: SuratMakerItem, as: "items" },
+//       order: [["tanggal", "DESC"]],
+//     });
+
+//     if (suratMakerList.length === 0) {
+//       return res.status(404).send("Data surat jalan tidak ditemukan");
+//     }
+
+//     const html = `
+//     <html>
+//     <head>
+//       <style>
+//         @page { size: 216mm 140mm; margin: 5mm; }
+//         body { font-family: "Courier New", monospace; font-size: 10pt; }
+
+//         .header { width: 100%; margin-bottom: 6px; }
+//         .header td { vertical-align: top; font-size: 10pt; }
+
+//         .info { width: 100%; margin-bottom: 8px; }
+//         .info td { font-size: 10pt; padding: 2px 4px; }
+
+//         .items { width: 100%; border: 1px solid #000; border-collapse: collapse; margin-top: 4px; }
+//         .items th, .items td { border: 1px solid #000; padding: 3px; text-align: center; }
+//         .items th { background: #ffffffff; font-weight: bold; font-size: 9pt; }
+//         .items td { font-size: 9pt; }
+
+//         .subtotal td { font-weight: bold; }
+
+//         .total-box {
+//           border: 1px solid #000;
+//           padding: 4px;
+//           margin-top: 4px;
+//           font-weight: bold;
+//           font-size: 10pt;
+//         }
+
+//         .signature { margin-top: 5px; width: 100%; font-size: 9pt; text-align: center; }
+//         .signature td { padding-top: 25px; }
+//       </style>
+//     </head>
+//     <body>
+//       ${suratMakerList.map((sj) => {
+//         const d = new Date(sj.tanggal);
+//         const tanggalFormatted = `${String(d.getUTCDate()).padStart(2, "0")} ${d.toLocaleString("id-ID", { month: "long" })} ${d.getUTCFullYear()}`;
+
+//         // Mengambil daftar size unik dari data item
+//         const uniqueSizes = [...new Set(sj.items.map(it => it.size))].filter(Boolean);
+//         const sortedSizes = uniqueSizes.sort((a, b) => {
+//           const sizeOrder = { 'XS': 1, 'S': 2, 'M': 3, 'L': 4, 'XL': 5, '2XL': 6 };
+//           return (sizeOrder[a] || 99) - (sizeOrder[b] || 99);
+//         });
+
+//         const warnaList = [...new Set(sj.items.map(it => it.warna))].filter(Boolean);
+//         const slotKosong = 9 - warnaList.length;
+
+//         const totalPerSize = {};
+//         sortedSizes.forEach(s => totalPerSize[s] = 0);
+//         sj.items.forEach(it => {
+//           if (it.size) {
+//             totalPerSize[it.size] = (totalPerSize[it.size] || 0) + it.qty;
+//           }
+//         });
+
+//         const totalPcs = Object.values(totalPerSize).reduce((a, b) => a + b, 0);
+
+//         return `
+//         <table class="header">
+//           <tr>
+//             <td style="font-size:16pt;"><b><img src="data:image/png;base64,${logoBase64}" style="width: 80px; height: auto;" alt="Logo" />&nbsp;&nbsp;PT. TRI LESTARI SANDANG INDUSTRI</b></td>
+//             <td align="right"><b>TEGAL</b>, ${tanggalFormatted}</td>
+//           </tr>
+//         </table>
+
+//         <table class="info">
+//           <tr>
+//             <td>Surat Jalan : ${sj.nomor_surat}</td>
+//             <td>Kirim Ke : ${sj.kirim_ke}</td>
+//           </tr>
+//           <tr>
+//             <td>Dengan Kendaraan : ${sj.kendaraan}</td>
+//             <td>Alamat : ${sj.alamat}</td>
+//           </tr>
+//           <tr>
+//             <td>STLE NO : ${sj.style || "-"}</td>
+//             <td>IDP NO : ${sj.idp_no || "-"}</td>
+//           </tr>
+//         </table>
+
+//         <table class="items">
+//           <thead>
+//             <tr>
+//               <th rowspan="2">Nama Barang</th>
+//               <th rowspan="2">Warna</th>
+//               <th colspan="${sortedSizes.length}">Qty / Size</th>
+//               <th rowspan="2">Keterangan</th>
+//             </tr>
+//             <tr>
+//               ${sortedSizes.map(s => `<th>${s}</th>`).join("")}
+//             </tr>
+//           </thead>
+//           <tbody>
+//             ${(() => {
+//               let rows = "";
+//               let firstRow = true;
+
+//               warnaList.forEach(warna => {
+//                 const itemsByWarna = sj.items.filter(it => it.warna === warna);
+//                 const firstItem = itemsByWarna[0];
+
+//                 rows += "<tr>";
+
+//                 if (firstRow) {
+//                   const namaBarangText = [...new Set(sj.items.map(it => it.nama_barang))].filter(Boolean).join(", ");
+//                   const rowspanValue = Math.max(9, warnaList.length);
+//                   rows += `<td rowspan="${rowspanValue}">${namaBarangText}</td>`;
+//                 }
+
+//                 rows += `<td>${warna}</td>`;
+
+//                 sortedSizes.forEach(size => {
+//                   const qty = itemsByWarna.find(it => it.size === size)?.qty || "";
+//                   rows += `<td>${qty}</td>`;
+//                 });
+
+//                 if (firstRow) {
+//                   const ketText = [...new Set(sj.items.map(it => it.keterangan || ""))].filter(Boolean).join(", ");
+//                   const rowspanValue = Math.max(9, warnaList.length);
+//                   rows += `<td rowspan="${rowspanValue}">${ketText}</td>`;
+//                   firstRow = false;
+//                 }
+
+//                 rows += "</tr>";
+//               });
+
+//               for (let i = 0; i < slotKosong; i++) {
+//                 rows += `<tr><td>&nbsp;</td>${sortedSizes.map(() => "<td>&nbsp;</td>").join("")}</tr>`;
+//               }
+
+//               return rows;
+//             })()}
+//           </tbody>
+//         </table>
+
+//         <div class="total-box">
+//           Total: ${totalPcs} Pcs = ${sj.pack || "-"} Pack
+//         </div>
+
+//         <table class="signature">
+//           <tr>
+//             ${["Tanda Terima", "Satpam", "Supir", "Mengetahui", "Hormat Kami"].map(t =>
+//               `<td>${t}<br><br><br>(______________)</td>`
+//             ).join("")}
+//           </tr>
+//         </table>
+//         <div style="page-break-after: always;"></div>
+//         `;
+//       }).join("")}
+//     </body>
+//     </html>
+//     `;
+
+//     const browser = await puppeteer.launch({ args: ["--no-sandbox", "--disable-setuid-sandbox"] });
+//     const page = await browser.newPage();
+//     await page.setContent(html, { waitUntil: "networkidle0" });
+
+//     const pdfBuffer = await page.pdf({
+//       width: "215.9mm",
+//       height: "139.7mm",
+//       printBackground: true,
+//       margin: { top: "5mm", right: "5mm", bottom: "5mm", left: "5mm" },
+//     });
+
+//     await browser.close();
+
+//     res.setHeader("Content-Type", "application/pdf");
+//     res.setHeader("Content-Disposition", "attachment; filename=multiple_suratmaker.pdf");
+//     res.send(pdfBuffer);
+
+//   } catch (err) {
+//     console.error("PDF Generation Error:", err);
+//     res.status(500).json({ message: "Terjadi kesalahan saat generate PDF", error: err.message, stack: err.stack });
+//   }
+// };
+
 
 exports.exportMultiplePdf = async (req, res) => {
   try {
@@ -533,6 +1001,7 @@ exports.getStyleSuratRiwayat = async (req, res) => {
     }
 };
 
+
 exports.getNomorSuratRiwayat = async (req, res) => {
     try {
       const { query } = req.query;
@@ -652,7 +1121,6 @@ exports.getWarnaSuratRiwayat = async (req, res) => {
       res.status(500).json({ error: error.message });
     }
 };
-
 exports.getSizeSuratRiwayat = async (req, res) => {
     try {
       const { query } = req.query;
@@ -672,7 +1140,6 @@ exports.getSizeSuratRiwayat = async (req, res) => {
       res.status(500).json({ error: error.message });
     }
 };
-
 exports.getQtySuratRiwayat = async (req, res) => {
     try {
       const { query } = req.query;
@@ -692,7 +1159,6 @@ exports.getQtySuratRiwayat = async (req, res) => {
       res.status(500).json({ error: error.message });
     }
 };
-
 exports.getKeteranganSuratRiwayat = async (req, res) => {
     try {
       const { query } = req.query;

@@ -10,7 +10,7 @@ const SewingloEmployeunder60persen = require('../../../controllers/tv/tv-new/sew
 // GET ALL
 router.get("/hasil-produksi", controller.getTargetLinkingDay);
 router.get("/hasil-produksi-lo", controller.getTargetSewingLODay);
-// router.get("/hasil-produksi-sontex", controller.getTargetSontexDay);
+router.get("/hasil-produksi-sontex", controller.getTargetSontexDay);
 router.get("/hasil-produksi-sulam", controller.getTargetSulamDay);
 router.get("/hasil-produksi-sewing", controller.getTargetSewingDay);
 router.get("/hasil-linking", controller.getSummaryLinking);

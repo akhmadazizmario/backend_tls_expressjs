@@ -111,7 +111,6 @@ exports.getPendingComplains = async (req, res) => {
 exports.createComplain = async (req, res) => {
   try {
     const { department_id, idp, detail } = req.body;
-    //const file_barcode = req.file ? req.file.filename : null;
     const file_barcode = req.file ? `/uploads/komplenerp/${req.file.filename}` : null;
 
     const complain = await Complain.create({
@@ -313,3 +312,4 @@ exports.createComplainFlutter = async (req, res) => {
 };
 
 // controllers/complainFlutterController.js
+

@@ -107,24 +107,3 @@ exports.delete = async (req, res) => {
     res.status(500).json({ message: 'Server error' });
   }
 };
-// exports.delete = async (req, res) => {
-//   try {
-//     const { id } = req.params;
-
-//     const question = await apar_questions_tls.findByPk(id);
-//     if (!question) {
-//       return res.status(404).json({
-//         message: 'Pertanyaan tidak ditemukan'
-//       });
-//     }
-
-//     await question.destroy();
-
-//     return res.json({
-//       message: 'Pertanyaan berhasil dihapus'
-//     });
-//   } catch (err) {
-//     console.error(err);
-//     res.status(500).json({ message: 'Server error' });
-//   }
-// };

@@ -2,6 +2,7 @@ const { MemoRequest } = require('../../models');
 const puppeteer = require('puppeteer');
 const path = require('path');
 const fs = require('fs');
+const { buildPoHtml } = require('./po_template_snippet'); // 🧾 template PO baru (modern & detail)
 
 module.exports = {
 
@@ -92,140 +93,24 @@ createMemo: async (req, res) => {
       }
 
       // =========================
-      // 🧾 HTML (DIPERBARUI DENGAN MIN STOK & UNTUK APA)
+      // 🧾 HTML (TEMPLATE PO MODERN & DETAIL)
       // =========================
-      const htmlContent = `
-<html>
-<head>
-<style>
-body { font-family: 'Times New Roman', serif; padding: 30px; color: #000; line-height: 1.5; }
-
-.header-container { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
-.logo-section { width: 80px; }
-
-.company-info { text-align: center; flex-grow: 1; }
-.company-name { font-size: 16pt; font-weight: bold; margin: 0; }
-.company-address { font-size: 10pt; margin: 2px 0; }
-
-.line-bold { border-bottom: 3px solid #000; border-top: 1px solid #000; height: 2px; margin-top: 5px; margin-bottom: 20px; }
-
-.memo-title { text-align: center; font-weight: bold; font-size: 14pt; text-decoration: underline; margin-bottom: 25px; }
-
-.meta-section { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 11pt; }
-
-.opening-text { margin-bottom: 15px; font-size: 11pt; }
-
-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-th, td { border: 1px solid #000; padding: 10px; font-size: 10pt; }
-th { background-color: #f2f2f2; font-weight: bold; text-align: center; text-transform: uppercase; }
-
-.closing-text { margin-bottom: 50px; font-size: 11pt; }
-
-.signature-wrapper { display: flex; justify-content: space-between; text-align: center; font-size: 10pt; }
-.sign-box { flex: 1; }
-.sign-space { height: 80px; }
-.sign-name { font-weight: bold; text-decoration: underline; }
-.sign-role { font-style: italic; font-size: 9pt; }
-</style>
-</head>
-
-<body>
-
-<div class="header-container">
-  <div class="logo-section">
-    ${logoBase64 ? `<img src="data:image/jpeg;base64,${logoBase64}" style="width:80px"/>` : '<strong>LOGO</strong>'}
-  </div>
-
-  <div class="company-info">
-    <div class="company-name">PT TRI LESTARI SANDANG INDUSTRI</div>
-    <div class="company-address">JL. Balamoa No.45 RT.03 RW.02 Kec. Tarub</div>
-    <div class="company-address">Kab. Tegal - Jawa Tengah 52184</div>
-    <div class="company-address">Telp. 0283 3447834 / Facs. 0283 3447820</div>
-  </div>
-
-  <div class="logo-section"></div>
-</div>
-
-<div class="line-bold"></div>
-
-<div class="memo-title">PURCHASE ORDER</div>
-
-<div class="meta-section">
-  <div>
-    <p><strong>Attn:</strong> ${attention}</p>
-    <p><strong>From:</strong> ${nama_peminta}</p>
-  </div>
-  <div>
-    <p>${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-  </div>
-</div>
-
-<div class="opening-text">
-Dengan hormat,<br>
-Bersama dengan memo ini, kami mengajukan permohonan order barang untuk stok sebagai berikut:
-</div>
-
-<table>
-<thead>
-<tr>
-<th>No</th>
-<th>Nama & spesifikasi</th>
-<th>Kebutuhan</th>
-<th>Min Stok</th>
-<th>Max Stok</th>
-<th>Sisa Stok</th>
-<th>Permintaan</th>
-</tr>
-</thead>
-
-<tbody>
-${uniqueItems.map((it, idx) => `
-<tr>
-<td style="text-align:center">${idx + 1}</td>
-<td>${it.item_name} - ${it.spesifikasi}</td>
-<td>${it.untuk_apa || '-'}</td>
-<td style="text-align:center">${it.min_stock} ${it.unit}</td>
-<td style="text-align:center">${it.max_stock} ${it.unit}</td>
-<td style="text-align:center">${it.stok_akhir} ${it.unit}</td>
-<td style="text-align:center"><strong>${it.qty_permintaan} ${it.unit}</strong></td>
-</tr>
-`).join('')}
-</tbody>
-</table>
-
-<div class="closing-text">
-Demikian memo ini kami buat. Atas perhatian dan kerjasamanya, kami ucapkan terima kasih.
-</div>
-
-<div class="signature-wrapper">
-  <div class="sign-box">
-    <p>Dibuat Oleh,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_peminta}</p>
-  </div>
-
-  <div class="sign-box">
-    <p>Mengetahui,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_kabag}</p>
-  </div>
-
-  <div class="sign-box">
-    <p>Checker,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_checker}</p>
-  </div>
-
-  <div class="sign-box">
-    <p>Menyetujui,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_pemimpin}</p>
-  </div>
-</div>
-
-</body>
-</html>
-`;
+      const htmlContent = buildPoHtml({
+        companyName: 'PT TRI LESTARI SANDANG INDUSTRI',
+        companyAddress: [
+          'JL. Balamoa No.45 RT.03 RW.02 Kec. Tarub',
+          'Kab. Tegal - Jawa Tengah 52184',
+          'Telp. 0283 3447834 / Facs. 0283 3447820'
+        ],
+        logoBase64,
+        no_memo,
+        attention,
+        nama_peminta,
+        nama_pemimpin,
+        nama_kabag,
+        nama_checker,
+        uniqueItems
+      });
 
       // =========================
       // 📄 PDF
@@ -238,11 +123,16 @@ Demikian memo ini kami buat. Atas perhatian dan kerjasamanya, kami ucapkan terim
       const page = await browser.newPage();
       await page.setContent(htmlContent);
 
-      const pdfBuffer = await page.pdf({ format: 'A4' });
+      const pdfBuffer = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        margin: { top: '20px', bottom: '20px', left: '20px', right: '20px' }
+      });
 
       await browser.close();
 
       res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename=PO_${no_memo}.pdf`);
       res.send(pdfBuffer);
 
     } catch (error) {
@@ -338,137 +228,20 @@ createMemotoLeetex: async (req, res) => {
       }
 
       // =========================
-      // 🧾 HTML (DIPERBARUI DENGAN MIN STOK & UNTUK APA)
+      // 🧾 HTML (TEMPLATE PO MODERN & DETAIL)
       // =========================
-      const htmlContent = `
-<html>
-<head>
-<style>
-body { font-family: 'Times New Roman', serif; padding: 30px; color: #000; line-height: 1.5; }
-
-.header-container { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
-.logo-section { width: 80px; }
-
-.company-info { text-align: center; flex-grow: 1; }
-.company-name { font-size: 16pt; font-weight: bold; margin: 0; }
-.company-address { font-size: 10pt; margin: 2px 0; }
-
-.line-bold { border-bottom: 3px solid #000; border-top: 1px solid #000; height: 2px; margin-top: 5px; margin-bottom: 20px; }
-
-.memo-title { text-align: center; font-weight: bold; font-size: 14pt; text-decoration: underline; margin-bottom: 25px; }
-
-.meta-section { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 11pt; }
-
-.opening-text { margin-bottom: 15px; font-size: 11pt; }
-
-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-th, td { border: 1px solid #000; padding: 10px; font-size: 10pt; }
-th { background-color: #f2f2f2; font-weight: bold; text-align: center; text-transform: uppercase; }
-
-.closing-text { margin-bottom: 50px; font-size: 11pt; }
-
-.signature-wrapper { display: flex; justify-content: space-between; text-align: center; font-size: 10pt; }
-.sign-box { flex: 1; }
-.sign-space { height: 80px; }
-.sign-name { font-weight: bold; text-decoration: underline; }
-.sign-role { font-style: italic; font-size: 9pt; }
-</style>
-</head>
-
-<body>
-
-<div class="header-container">
-  <div class="logo-section">
-    
-  </div>
-
-  <div class="company-info">
-    <div class="company-name">PT LEETEX GARMEN INDONESIA</div>
-  </div>
-
-  <div class="logo-section"></div>
-</div>
-
-<div class="line-bold"></div>
-
-<div class="memo-title">PURCHASE ORDER</div>
-
-<div class="meta-section">
-  <div>
-    <p><strong>Attn:</strong> ${attention}</p>
-    <p><strong>From:</strong> ${nama_peminta}</p>
-  </div>
-  <div>
-    <p>${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-  </div>
-</div>
-
-<div class="opening-text">
-Dengan hormat,<br>
-Bersama dengan memo ini, kami mengajukan permohonan order barang untuk stok sebagai berikut:
-</div>
-
-<table>
-<thead>
-<tr>
-<th>No</th>
-<th>Nama & spesifikasi</th>
-<th>Kebutuhan</th>
-<th>Min Stok</th>
-<th>Max Pembelian</th>
-<th>Sisa Stok</th>
-<th>Permintaan</th>
-</tr>
-</thead>
-
-<tbody>
-${uniqueItems.map((it, idx) => `
-<tr>
-<td style="text-align:center">${idx + 1}</td>
-<td>${it.item_name} - ${it.spesifikasi}</td>
-<td>${it.untuk_apa || '-'}</td>
-<td style="text-align:center">${it.min_stock}</td>
-<td style="text-align:center">${it.max_stock}</td>
-<td style="text-align:center">${it.stok_akhir}</td>
-<td style="text-align:center"><strong>${it.qty_permintaan} ${it.unit}</strong></td>
-</tr>
-`).join('')}
-</tbody>
-</table>
-
-<div class="closing-text">
-Demikian memo ini kami buat. Atas perhatian dan kerjasamanya, kami ucapkan terima kasih.
-</div>
-
-<div class="signature-wrapper">
-  <div class="sign-box">
-    <p>Dibuat Oleh,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_peminta}</p>
-  </div>
-
-  <div class="sign-box">
-    <p>Mengetahui,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_kabag}</p>
-  </div>
-
-  <div class="sign-box">
-    <p>Checker,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_checker}</p>
-  </div>
-
-  <div class="sign-box">
-    <p>Menyetujui,</p>
-    <div class="sign-space"></div>
-    <p class="sign-name">${nama_pemimpin}</p>
-  </div>
-</div>
-
-</body>
-</html>
-`;
+      const htmlContent = buildPoHtml({
+        companyName: 'PT LEETEX GARMEN INDONESIA',
+        companyAddress: [], // isi alamat LTX di sini kalau ada, contoh: ['Jl. Contoh No.1', 'Kota, Provinsi']
+        logoBase64,
+        no_memo,
+        attention,
+        nama_peminta,
+        nama_pemimpin,
+        nama_kabag,
+        nama_checker,
+        uniqueItems
+      });
 
       // =========================
       // 📄 PDF
@@ -481,11 +254,16 @@ Demikian memo ini kami buat. Atas perhatian dan kerjasamanya, kami ucapkan terim
       const page = await browser.newPage();
       await page.setContent(htmlContent);
 
-      const pdfBuffer = await page.pdf({ format: 'A4' });
+      const pdfBuffer = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        margin: { top: '20px', bottom: '20px', left: '20px', right: '20px' }
+      });
 
       await browser.close();
 
       res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename=PO_${no_memo}.pdf`);
       res.send(pdfBuffer);
 
     } catch (error) {

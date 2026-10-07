@@ -13,7 +13,7 @@ class RequestController {
         include: [{
           model: Item,
           as: 'item',
-          attributes: ['item_name', 'stok_sekarang', 'unit', 'rak']
+          attributes: ['item_name', 'stok_sekarang', 'unit', 'rak', 'spesifikasi']
         }],
         order: [['createdAt', 'DESC']]
       });
@@ -271,80 +271,86 @@ static async updateStatus(req, res) {
   }
 
 static async exportRequestExcel(req, res) {
-  try {
-    const { startDate, endDate } = req.query;
+    try {
+      const { startDate, endDate } = req.query;
 
-    let whereClause = {};
-    if (startDate && endDate) {
-      // Tambahkan jam agar mencakup seluruh hari terakhir
-      whereClause.tgl_permintaan = {
-        [Op.between]: [
-          `${startDate} 00:00:00`, 
-          `${endDate} 23:59:59`
-        ]
-      };
-    }
+      let whereClause = {};
+      if (startDate && endDate) {
+        // Tambahkan jam agar mencakup seluruh hari terakhir
+        whereClause.tgl_permintaan = {
+          [Op.between]: [
+            `${startDate} 00:00:00`, 
+            `${endDate} 23:59:59`
+          ]
+        };
+      }
 
-    const data = await Request.findAll({
-      where: whereClause,
-      include: [{
-        model: Item,
-        as: 'item',
-        attributes: ['item_name', 'unit']
-      }],
-      order: [['tgl_permintaan', 'ASC']]
-    });
-
-    // DEBUG: Cek di terminal apakah data ditemukan
-    console.log(`Exporting ${data.length} rows for period ${startDate} to ${endDate}`);
-
-    if (data.length === 0) {
-        // Tetap kirim excel tapi isinya hanya header jika tidak ada data
-        console.warn("No data found for the selected range");
-    }
-
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Data Penggunaan');
-
-    // ... (Definisi kolom tetap sama) ...
-    worksheet.columns = [
-      { header: 'Tgl Permintaan', key: 'tgl_permintaan', width: 15 },
-      { header: 'Nama Barang', key: 'item_name', width: 25 },
-      { header: 'Qty', key: 'qty_diminta', width: 10 },
-      { header: 'Unit', key: 'unit', width: 10 },
-      { header: 'Pemohon', key: 'diminta_oleh', width: 20 },
-      { header: 'Departemen', key: 'untuk_Dept', width: 15 },
-      { header: 'Tujuan', key: 'tujuan_penggunaan', width: 25 },
-      { header: 'Status', key: 'status_approval', width: 15 },
-      { header: 'Disetujui Oleh', key: 'approved_by', width: 20 }
-    ];
-
-    data.forEach(item => {
-      worksheet.addRow({
-        // Format tanggal agar lebih rapi di excel
-        tgl_permintaan: item.tgl_permintaan ? new Date(item.tgl_permintaan).toLocaleDateString('id-ID') : '-',
-        item_name: item.item ? item.item.item_name : 'N/A',
-        qty_diminta: item.qty_diminta,
-        unit: item.item ? item.item.unit : '',
-        diminta_oleh: item.diminta_oleh,
-        untuk_Dept: item.untuk_Dept,
-        tujuan_penggunaan: item.tujuan_penggunaan,
-        status_approval: item.status_approval,
-        approved_by: item.approved_by || '-'
+      const data = await Request.findAll({
+        where: whereClause,
+        include: [{
+          model: Item,
+          as: 'item',
+          attributes: ['item_name', 'unit', 'spesifikasi'] // [TAMBAH] spesifikasi di sini
+        }],
+        order: [['tgl_permintaan', 'ASC']]
       });
-    });
 
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename=Laporan.xlsx`);
+      // DEBUG: Cek di terminal apakah data ditemukan
+      console.log(`Exporting ${data.length} rows for period ${startDate} to ${endDate}`);
 
-    await workbook.xlsx.write(res);
-    res.end();
+      if (data.length === 0) {
+          // Tetap kirim excel tapi isinya hanya header jika tidak ada data
+          console.warn("No data found for the selected range");
+      }
 
-  } catch (error) {
-    console.error("Export Error:", error);
-    res.status(500).json({ message: 'Gagal export excel', error: error.message });
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Data Penggunaan');
+
+      // [UPDATE] Definisi kolom untuk Excel
+      worksheet.columns = [
+        { header: 'Tgl Permintaan', key: 'tgl_permintaan', width: 15 },
+        { header: 'Nama Barang', key: 'item_name', width: 25 },
+        { header: 'Spesifikasi', key: 'spesifikasi', width: 30 }, // [TAMBAH] Kolom Spesifikasi
+        { header: 'Qty', key: 'qty_diminta', width: 10 },
+        { header: 'Unit', key: 'unit', width: 10 },
+        { header: 'Pemohon', key: 'diminta_oleh', width: 20 },
+        { header: 'Departemen', key: 'untuk_Dept', width: 15 },
+        { header: 'Tujuan', key: 'tujuan_penggunaan', width: 25 },
+        { header: 'Status', key: 'status_approval', width: 15 },
+        { header: 'Disetujui Oleh', key: 'approved_by', width: 20 }, // Sudah ada
+        { header: 'Dibuat Pada', key: 'createdAt', width: 20 }, // [TAMBAH] Kolom CreatedAt
+        { header: 'Diupdate Pada', key: 'updatedAt', width: 20 } // [TAMBAH] Kolom UpdatedAt
+      ];
+
+      data.forEach(item => {
+        worksheet.addRow({
+          // Format tanggal agar lebih rapi di excel
+          tgl_permintaan: item.tgl_permintaan ? new Date(item.tgl_permintaan).toLocaleDateString('id-ID') : '-',
+          item_name: item.item ? item.item.item_name : 'N/A',
+          spesifikasi: item.item ? item.item.spesifikasi : '-', // [TAMBAH] Mapping spesifikasi
+          qty_diminta: item.qty_diminta,
+          unit: item.item ? item.item.unit : '',
+          diminta_oleh: item.diminta_oleh,
+          untuk_Dept: item.untuk_Dept,
+          tujuan_penggunaan: item.tujuan_penggunaan,
+          status_approval: item.status_approval,
+          approved_by: item.approved_by || '-',
+          createdAt: item.createdAt ? new Date(item.createdAt).toLocaleString('id-ID') : '-', // [TAMBAH] Mapping createdAt
+          updatedAt: item.updatedAt ? new Date(item.updatedAt).toLocaleString('id-ID') : '-'  // [TAMBAH] Mapping updatedAt
+        });
+      });
+
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename=Laporan.xlsx`);
+
+      await workbook.xlsx.write(res);
+      res.end();
+
+    } catch (error) {
+      console.error("Export Error:", error);
+      res.status(500).json({ message: 'Gagal export excel', error: error.message });
+    }
   }
-}
 }
 
 module.exports = RequestController;

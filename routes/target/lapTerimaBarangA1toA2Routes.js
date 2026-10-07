@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+
 // const {
 //     getQtyPenerimaanBarang
 // } = require("../../controllers/target/lapTerimaBarangA1toA2");

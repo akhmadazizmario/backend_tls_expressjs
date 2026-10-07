@@ -41,11 +41,31 @@ router.get("/pelengkap-turunlainlain", finishingpergedungRoutes.getPelengkapTuru
 router.post("/pelengkap-turunlainlain/upsert", finishingpergedungRoutes.upsertPelengkapTurunLainLain);
 router.delete("/pelengkap-turunlainlain/:id", finishingpergedungRoutes.deletePelengkapTurunLainLain);
 
+// TAMBAHAN plan linking di finishing
+// router.get("/list", finishingpergedungRoutes.getDataLK);
+// router.post("/upsert", finishingpergedungRoutes.upsertDataLK);
+// router.post("/upsert-batch", finishingpergedungRoutes.upsertBatchDataLK);
+// router.delete("/delete/:xMark", finishingpergedungRoutes.deleteDataLK);
+// router.post("/sync", finishingpergedungRoutes.syncDataLK);
+router.get("/xmark-list", finishingpergedungRoutes.getXMarkMasterList);
+router.get("/list", finishingpergedungRoutes.getDataLK);
+router.get("/list-kirim", finishingpergedungRoutes.getDataKR);
+router.post("/upsert", finishingpergedungRoutes.upsertDataLK);
+router.post("/upsert-kirim", finishingpergedungRoutes.upsertDataKR);
+router.post("/upsert-batch", finishingpergedungRoutes.upsertBatchDataLK);
+router.post("/upsert-batch-kirim", finishingpergedungRoutes.upsertBatchDataKR);
+router.delete("/delete/:xMark", finishingpergedungRoutes.deleteDataLK);
+router.delete("/delete/:xMark/:tanggal", finishingpergedungRoutes.deleteDataLK);
+router.delete("/delete-kirim/:xMark", finishingpergedungRoutes.deleteDataKR);
+router.delete("/delete-kirim/:xMark/:tanggal", finishingpergedungRoutes.deleteDataKR);
+router.post("/sync", finishingpergedungRoutes.syncDataLK);
+
 //akum perdept
 router.get("/pelengkap-akumperdept", finishingAkumpergedungRoutes.getPelengkapAkumPerDept);
 router.get("/pelengkap-akumperdept/total-history", finishingAkumpergedungRoutes.getPelengkapAkumTotalHistory);
 router.get("/pelengkap-turunlainlainhasilhariini", finishingAkumpergedungRoutes.getPelengkapTurunLainLainHariIni);
 router.get("/pelengkap-turunlainlainhasilakum", finishingAkumpergedungRoutes.getPelengkapTurunLainLainAkum);
+router.get("/tampilan-akumperdept", finishingAkumpergedungRoutes.getPelengkapAkumDetailDates);
 router.post("/pelengkap-akumperdept/upsert", finishingAkumpergedungRoutes.upsertPelengkapAkumPerDept);
 // Sesuaikan dengan file router kamu, pastikan parameternya adalah :id
 router.delete("/pelengkap-akumperdept/delete/:id", finishingAkumpergedungRoutes.deletePelengkapAkumPerDept);

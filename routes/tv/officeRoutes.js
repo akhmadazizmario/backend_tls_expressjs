@@ -10,10 +10,12 @@ const {
 // OFFICE
 // ================================
 router.get("/jml-karyawan", getJmlKaryawanOffice);
+
 // GET ALL
 router.get("/laporan-office", controller.laporanOffice);
-// idp lining
+
 router.get("/idp-lining-office", controller.getIdpLiningOffice);
+
 
 
 module.exports = router;

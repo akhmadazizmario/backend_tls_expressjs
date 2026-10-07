@@ -32,7 +32,6 @@ const firebaseAdmin = require('firebase-admin');
 //     res.status(500).json({ error: 'Failed to create user' });
 //   }
 // };
-
 exports.createUser = async (req, res) => {
   try {
     const { name, nopegawai, password, email, phone, image, dept, jabatan } = req.body;

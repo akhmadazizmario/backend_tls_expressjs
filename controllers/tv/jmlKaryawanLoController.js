@@ -4,7 +4,7 @@ const cron = require("node-cron");
 const { Op } = require("sequelize");
 
 /* =====================================================
-   HITUNG JUMLAH KARYAWAN LO (HR)
+   HITUNG JUMLAH KARYAWAN LO (SNAPSHOT)
 ===================================================== */
 async function fetchLoCount(pool) {
   const result = await pool.request().query(`
@@ -18,28 +18,21 @@ async function fetchLoCount(pool) {
       AND m.xGroup LIKE 'L.O LINE %'
   `);
 
-  return Number(result.recordset?.[0]?.total || 0);
+  return Number(result.recordset[0]?.total || 0);
 }
 
 /* =====================================================
-   SYNC SNAPSHOT HARI INI (SAFE MODE)
+   SYNC DATA HARI INI SAJA
 ===================================================== */
 async function syncJmlKaryawanLo() {
   const pool = await hrPoolPromise;
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 
   const totalToday = await fetchLoCount(pool);
-
-  // 🛡️ GUARD #1 — hasil tidak valid
-  if (totalToday < 0) {
-    console.warn("[LO] Invalid total, skip sync (SAFE MODE)");
-    return;
-  }
-
   const transaction = await sequelize.transaction();
 
   try {
-    // 1️⃣ UPSERT DATA HARI INI
+    // 🔹 UPSERT HANYA 1 BARIS (HARI INI)
     await JmlKaryawanLo.upsert(
       {
         xDate: today,
@@ -48,19 +41,12 @@ async function syncJmlKaryawanLo() {
       { transaction }
     );
 
-    // 2️⃣ SIMPAN DATA 30 HARI TERAKHIR
+    // 🔹 SIMPAN DATA 8 HARI TERAKHIR SAJA
     const keepDates = [];
     for (let i = 0; i < 30; i++) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       keepDates.push(d.toLocaleDateString("en-CA"));
-    }
-
-    // 🛡️ GUARD #2 — proteksi delete
-    if (!keepDates.length) {
-      console.warn("[LO] keepDates empty, skip delete (SAFE MODE)");
-      await transaction.commit();
-      return;
     }
 
     await JmlKaryawanLo.destroy({
@@ -73,16 +59,16 @@ async function syncJmlKaryawanLo() {
     });
 
     await transaction.commit();
-    console.log(`[LO] Sync OK | ${today} = ${totalToday}`);
+    console.log(`[LO] Sync success | ${today} = ${totalToday}`);
   } catch (err) {
     await transaction.rollback();
-    console.error("[LO] Sync FAILED", err);
+    console.error("[LO] Sync failed", err);
     throw err;
   }
 }
 
 /* =====================================================
-   MYSQL DISTRIBUTED LOCK (AMAN PM2)
+   DISTRIBUTED LOCK (AMAN PM2 / MULTI INSTANCE)
 ===================================================== */
 async function runWithLock() {
   const [lock] = await sequelize.query(
@@ -95,11 +81,7 @@ async function runWithLock() {
   }
 
   try {
-    console.log("[LO] Start sync");
     await syncJmlKaryawanLo();
-    console.log("[LO] Done sync");
-  } catch (err) {
-    console.error("[LO ERROR]", err);
   } finally {
     await sequelize.query(
       "SELECT RELEASE_LOCK('jml_karyawan_lo_sync')"
@@ -108,22 +90,16 @@ async function runWithLock() {
 }
 
 /* =====================================================
-   CRON JOB (12 JAM SEKALI)
+   CRON JAM 05:00 PAGI
 ===================================================== */
 function startAutoSyncLo() {
-  // sync sekali saat server start
+  // jalan sekali saat server start
   runWithLock();
 
-  // tiap 12 jam (00:00 & 12:00 WIB)
-  cron.schedule(
-    "0 */12 * * *",
-    async () => {
-      await runWithLock();
-    },
-    {
-      timezone: "Asia/Jakarta"
-    }
-  );
+  // tiap jam 05:00 pagi
+  cron.schedule("0 5 * * *", async () => {
+    await runWithLock();
+  });
 }
 
 module.exports = {

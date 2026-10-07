@@ -497,7 +497,14 @@ const getLastA1S1Data = async (req, res) => {
     }
 };
 
-const upsertKombinasiSelected = async (req, res) => {
+/**
+ * UPSERT KHUSUS HALAMAN UPDATE (sinkronisasi harian dari Prod 8 & Prod 7).
+ * HANYA menulis kolom data ERP (xTO, xTOD, xTTQty, dst). TIDAK PERNAH menyentuh
+ * kolom A1/S1 -- itu domain penuh halaman Edit2 (lihat upsertA1S1Selected di bawah).
+ * Kunci MATCH sengaja TIDAK memasukkan qty (cTTQty/xTOL/xTTQty*) karena qty
+ * selalu berubah tiap sinkron; qty tetap di-refresh via UPDATE SET saat baris cocok.
+ */
+const upsertKombinasiErp = async (req, res) => {
     const { items } = req.body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
@@ -575,24 +582,12 @@ const upsertKombinasiSelected = async (req, res) => {
                 }
 
                 // =========================================================================
-                // TAMBAHAN BARU: Bind Parameter Inputan Manual User (a1workname, A1TO1-15, A1TOT)
+                // CATATAN: Halaman Update TIDAK PERNAH mengirim / menyentuh kolom A1/S1.
+                // Kolom A1/S1 murni domain halaman Edit2 (lihat upsertA1S1Selected).
                 // =========================================================================
-                request.input("a1workname", sql.VarChar(255), currentItem.a1workname || null);
-                request.input("S1workname", sql.VarChar(255), currentItem.S1workname || null);
-                request.input("A1TOT", sql.Int, parseInt(currentItem.A1TOT) || 0);
-                request.input("S1TOT", sql.Int, parseInt(currentItem.S1TOT) || 0);
-
-                for (let i = 1; i <= 15; i++) {
-                    request.input(`A1TO${i}`, sql.Int, parseInt(currentItem[`A1TO${i}`]) || 0);
-                }
-                for (let i = 1; i <= 15; i++) {
-                    request.input(`S1TO${i}`, sql.Int, parseInt(currentItem[`S1TO${i}`]) || 0);
-                }
-                // =========================================================================
-                // Query MERGE Berbasis Kunci Tunggal: xPO + xMColor + xDateTime
-                // Query MERGE Berbasis Kunci PENUH (SEMUA kolom, TERMASUK cTTQty & xTOL)
-                // Jika SEMUA kolom sama persis -> UPDATE (refresh)
-                // Jika ada satu saja yang beda (termasuk cTTQty/xTOL/A1TO beda) -> INSERT baris baru
+                // Query MERGE Berbasis Kunci Identitas + Detail Kerja + Size (TANPA qty di kunci,
+                // karena qty selalu berubah tiap sinkron harian). Kalau baris identitas cocok -> UPDATE
+                // qty-nya (refresh). Kalau identitas belum pernah ada -> INSERT baris baru.
                 const query = `
                     MERGE [dbo].[kombinasiprod8andprod7] AS target
 USING (
@@ -605,12 +600,7 @@ USING (
         @xSize1 AS xSize1, @xSize2 AS xSize2, @xSize3 AS xSize3, @xSize4 AS xSize4, @xSize5 AS xSize5, @xSize6 AS xSize6, @xSize7 AS xSize7, @xSize8 AS xSize8, @xSize9 AS xSize9, @xSize10 AS xSize10, @xSize11 AS xSize11, @xSize12 AS xSize12, @xSize13 AS xSize13, @xSize14 AS xSize14, @xSize15 AS xSize15,
         @xTTQty1 AS xTTQty1, @xTTQty2 AS xTTQty2, @xTTQty3 AS xTTQty3, @xTTQty4 AS xTTQty4, @xTTQty5 AS xTTQty5, @xTTQty6 AS xTTQty6, @xTTQty7 AS xTTQty7, @xTTQty8 AS xTTQty8, @xTTQty9 AS xTTQty9, @xTTQty10 AS xTTQty10, @xTTQty11 AS xTTQty11, @xTTQty12 AS xTTQty12, @xTTQty13 AS xTTQty13, @xTTQty14 AS xTTQty14, @xTTQty15 AS xTTQty15,
         @xTO1 AS xTO1, @xTO2 AS xTO2, @xTO3 AS xTO3, @xTO4 AS xTO4, @xTO5 AS xTO5, @xTO6 AS xTO6, @xTO7 AS xTO7, @xTO8 AS xTO8, @xTO9 AS xTO9, @xTO10 AS xTO10, @xTO11 AS xTO11, @xTO12 AS xTO12, @xTO13 AS xTO13, @xTO14 AS xTO14, @xTO15 AS xTO15,
-        @xTOD1 AS xTOD1, @xTOD2 AS xTOD2, @xTOD3 AS xTOD3, @xTOD4 AS xTOD4, @xTOD5 AS xTOD5, @xTOD6 AS xTOD6, @xTOD7 AS xTOD7, @xTOD8 AS xTOD8, @xTOD9 AS xTOD9, @xTOD10 AS xTOD10, @xTOD11 AS xTOD11, @xTOD12 AS xTOD12, @xTOD13 AS xTOD13, @xTOD14 AS xTOD14, @xTOD15 AS xTOD15,
-        @a1workname AS a1workname, @A1TOT AS A1TOT,
-        @A1TO1 AS A1TO1, @A1TO2 AS A1TO2, @A1TO3 AS A1TO3, @A1TO4 AS A1TO4, @A1TO5 AS A1TO5, @A1TO6 AS A1TO6, @A1TO7 AS A1TO7, @A1TO8 AS A1TO8, @A1TO9 AS A1TO9, @A1TO10 AS A1TO10, @A1TO11 AS A1TO11, @A1TO12 AS A1TO12, @A1TO13 AS A1TO13, @A1TO14 AS A1TO14, @A1TO15 AS A1TO15,
-        @S1workname AS S1workname, @S1TOT AS S1TOT,
-        @S1TO1 AS S1TO1, @S1TO2 AS S1TO2, @S1TO3 AS S1TO3, @S1TO4 AS S1TO4, @S1TO5 AS S1TO5, @S1TO6 AS S1TO6, @S1TO7 AS S1TO7, @S1TO8 AS S1TO8, @S1TO9 AS S1TO9, 
-        @S1TO10 AS S1TO10, @S1TO11 AS S1TO11, @S1TO12 AS S1TO12, @S1TO13 AS S1TO13, @S1TO14 AS S1TO14, @S1TO15 AS S1TO15
+        @xTOD1 AS xTOD1, @xTOD2 AS xTOD2, @xTOD3 AS xTOD3, @xTOD4 AS xTOD4, @xTOD5 AS xTOD5, @xTOD6 AS xTOD6, @xTOD7 AS xTOD7, @xTOD8 AS xTOD8, @xTOD9 AS xTOD9, @xTOD10 AS xTOD10, @xTOD11 AS xTOD11, @xTOD12 AS xTOD12, @xTOD13 AS xTOD13, @xTOD14 AS xTOD14, @xTOD15 AS xTOD15
 ) AS source
 ON 
     -- 1. Identitas Utama Baris
@@ -664,25 +654,10 @@ WHEN MATCHED THEN
         target.xTOD4     = source.xTOD4,     target.xTOD5    = source.xTOD5,     target.xTOD6    = source.xTOD6,
         target.xTOD7     = source.xTOD7,     target.xTOD8    = source.xTOD8,     target.xTOD9    = source.xTOD9,
         target.xTOD10    = source.xTOD10,    target.xTOD11   = source.xTOD11,    target.xTOD12   = source.xTOD12,
-        target.xTOD13    = source.xTOD13,    target.xTOD14   = source.xTOD14,    target.xTOD15   = source.xTOD15,
+        target.xTOD13    = source.xTOD13,    target.xTOD14   = source.xTOD14,    target.xTOD15   = source.xTOD15
 
-        -- Update Input Manual User
-        target.a1workname = source.a1workname,
-        target.A1TOT      = source.A1TOT,
-        target.A1TO1      = source.A1TO1, target.A1TO2 = source.A1TO2, target.A1TO3 = source.A1TO3, 
-        target.A1TO4      = source.A1TO4, target.A1TO5 = source.A1TO5, target.A1TO6 = source.A1TO6, 
-        target.A1TO7      = source.A1TO7, target.A1TO8 = source.A1TO8, target.A1TO9 = source.A1TO9, 
-        target.A1TO10     = source.A1TO10, target.A1TO11 = source.A1TO11, target.A1TO12 = source.A1TO12, 
-        target.A1TO13     = source.A1TO13, target.A1TO14 = source.A1TO14, target.A1TO15 = source.A1TO15,
-        target.S1workname = source.S1workname,
-        target.S1TOT      = source.S1TOT,
-        target.S1TO1      = source.S1TO1, target.S1TO2 = source.S1TO2, target.S1TO3 = source.S1TO3, 
-        target.S1TO4      = source.S1TO4, target.S1TO5 = source.S1TO5, target.S1TO6 = source.S1TO6, 
-        target.S1TO7      = source.S1TO7, target.S1TO8 = source.S1TO8, target.S1TO9 = source.S1TO9, 
-        target.S1TO10     = source.S1TO10, target.S1TO11 = source.S1TO11, target.S1TO12 = source.S1TO12, 
-        target.S1TO13     = source.S1TO13, target.S1TO14 = source.S1TO14, target.S1TO15 = source.S1TO15
-
--- JIKA DATA BELUM ADA SAMA SEKALI: Insert baris baru
+-- JIKA DATA BELUM ADA SAMA SEKALI: Insert baris baru (A1/S1 baru dibiarkan default/0,
+-- nanti diisi lewat Sinkronisasi Massal A1/S1 di halaman Edit2)
 WHEN NOT MATCHED THEN
     INSERT (
         xDateTime, xNO, xPO, xFtyDate, xBuyer, xMColor, cTTQty, xTOL, xPOMark, xRegion,
@@ -691,11 +666,7 @@ WHEN NOT MATCHED THEN
         xSize1, xSize2, xSize3, xSize4, xSize5, xSize6, xSize7, xSize8, xSize9, xSize10, xSize11, xSize12, xSize13, xSize14, xSize15,
         xTTQty1, xTTQty2, xTTQty3, xTTQty4, xTTQty5, xTTQty6, xTTQty7, xTTQty8, xTTQty9, xTTQty10, xTTQty11, xTTQty12, xTTQty13, xTTQty14, xTTQty15,
         xTO1, xTO2, xTO3, xTO4, xTO5, xTO6, xTO7, xTO8, xTO9, xTO10, xTO11, xTO12, xTO13, xTO14, xTO15,
-        xTOD1, xTOD2, xTOD3, xTOD4, xTOD5, xTOD6, xTOD7, xTOD8, xTOD9, xTOD10, xTOD11, xTOD12, xTOD13, xTOD14, xTOD15,
-        a1workname, A1TOT,
-        A1TO1, A1TO2, A1TO3, A1TO4, A1TO5, A1TO6, A1TO7, A1TO8, A1TO9, A1TO10, A1TO11, A1TO12, A1TO13, A1TO14, A1TO15,
-        S1workname, S1TOT,
-        S1TO1, S1TO2, S1TO3, S1TO4, S1TO5, S1TO6, S1TO7, S1TO8, S1TO9, S1TO10, S1TO11, S1TO12, S1TO13, S1TO14, S1TO15
+        xTOD1, xTOD2, xTOD3, xTOD4, xTOD5, xTOD6, xTOD7, xTOD8, xTOD9, xTOD10, xTOD11, xTOD12, xTOD13, xTOD14, xTOD15
     )
     VALUES (
         source.xDateTime, source.xNO, source.xPO, source.xFtyDate, source.xBuyer, source.xMColor, source.cTTQty, source.xTOL, source.xPOMark, source.xRegion,
@@ -704,12 +675,7 @@ WHEN NOT MATCHED THEN
         source.xSize1, source.xSize2, source.xSize3, source.xSize4, source.xSize5, source.xSize6, source.xSize7, source.xSize8, source.xSize9, source.xSize10, source.xSize11, source.xSize12, source.xSize13, source.xSize14, source.xSize15,
         source.xTTQty1, source.xTTQty2, source.xTTQty3, source.xTTQty4, source.xTTQty5, source.xTTQty6, source.xTTQty7, source.xTTQty8, source.xTTQty9, source.xTTQty10, source.xTTQty11, source.xTTQty12, source.xTTQty13, source.xTTQty14, source.xTTQty15,
         source.xTO1, source.xTO2, source.xTO3, source.xTO4, source.xTO5, source.xTO6, source.xTO7, source.xTO8, source.xTO9, source.xTO10, source.xTO11, source.xTO12, source.xTO13, source.xTO14, source.xTO15,
-        source.xTOD1, source.xTOD2, source.xTOD3, source.xTOD4, source.xTOD5, source.xTOD6, source.xTOD7, source.xTOD8, source.xTOD9, source.xTOD10, source.xTOD11, source.xTOD12, source.xTOD13, source.xTOD14, source.xTOD15,
-        source.a1workname, source.A1TOT,
-        source.A1TO1, source.A1TO2, source.A1TO3, source.A1TO4, source.A1TO5, source.A1TO6, source.A1TO7, source.A1TO8, source.A1TO9, source.A1TO10, source.A1TO11, source.A1TO12, source.A1TO13, source.A1TO14, source.A1TO15,
-        source.S1workname, source.S1TOT,
-        source.S1TO1, source.S1TO2, source.S1TO3, source.S1TO4, source.S1TO5, source.S1TO6, source.S1TO7, source.S1TO8, source.S1TO9, source.S1TO10, source.S1TO11, 
-        source.S1TO12, source.S1TO13, source.S1TO14, source.S1TO15
+        source.xTOD1, source.xTOD2, source.xTOD3, source.xTOD4, source.xTOD5, source.xTOD6, source.xTOD7, source.xTOD8, source.xTOD9, source.xTOD10, source.xTOD11, source.xTOD12, source.xTOD13, source.xTOD14, source.xTOD15
     );
                 `;
 
@@ -717,10 +683,104 @@ WHEN NOT MATCHED THEN
                 successCount++;
             })(item, dateStringOnly);
         }
-        res.json({ success: true, message: `Berhasil memproses ${successCount} baris data kombinasi (Struktur 3 Kerja) ke tabel.` });
+        res.json({ success: true, message: `Berhasil memproses ${successCount} baris data ERP (Prod 8 & Prod 7) ke tabel.` });
     } catch (err) {
-        console.error("Error Selected Bulk Upsert:", err.message);
-        res.status(500).json({ success: false, message: "Gagal menyimpan data kombinasi terpilih: " + err.message });
+        console.error("Error Upsert ERP:", err.message);
+        res.status(500).json({ success: false, message: "Gagal menyimpan data kombinasi ERP: " + err.message });
+    }
+};
+
+
+const upsertA1S1Selected = async (req, res) => {
+    const { items } = req.body;
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ success: false, message: "Tidak ada data pilihan yang dikirim dari Vue.js." });
+    }
+
+    try {
+        const pool = await poolPromise;
+        let successCount = 0;
+        let notFoundCount = 0;
+
+        for (const item of items) {
+            if (!item.xPO || !item.xMColor) {
+                continue;
+            }
+
+            const dateObj = item.xDateTime ? new Date(item.xDateTime) : new Date();
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            const dateStringOnly = `${year}-${month}-${day}`;
+
+            const rowsAffected = await (async (currentItem, currentTargetDate) => {
+                const request = pool.request();
+
+                // Identitas baris (dipakai untuk cari baris yang mau diupdate, BUKAN untuk insert)
+                request.input("xPO", sql.VarChar(100), currentItem.xPO);
+                request.input("xMColor", sql.VarChar(100), currentItem.xMColor);
+                request.input("xDateTime", sql.VarChar(20), currentTargetDate);
+                request.input("xNO", sql.Int, parseInt(currentItem.xNO) || 0);
+                request.input("xFtyDate", sql.Date, currentItem.xFtyDate || null);
+                request.input("xBuyer", sql.VarChar(100), currentItem.xBuyer || null);
+                request.input("xRegion", sql.NVarChar(100), currentItem.xRegion ? String(currentItem.xRegion).slice(0, 100) : null);
+
+                // Kolom A1/S1 yang mau ditulis
+                request.input("a1workname", sql.VarChar(255), currentItem.a1workname || null);
+                request.input("S1workname", sql.VarChar(255), currentItem.S1workname || 'SHORT');
+                request.input("A1TOT", sql.Int, parseInt(currentItem.A1TOT) || 0);
+                request.input("S1TOT", sql.Int, parseInt(currentItem.S1TOT) || 0);
+                for (let i = 1; i <= 15; i++) {
+                    request.input(`A1TO${i}`, sql.Int, parseInt(currentItem[`A1TO${i}`]) || 0);
+                }
+                for (let i = 1; i <= 15; i++) {
+                    request.input(`S1TO${i}`, sql.Int, parseInt(currentItem[`S1TO${i}`]) || 0);
+                }
+
+                const query = `
+                    UPDATE [dbo].[kombinasiprod8andprod7]
+                    SET
+                        a1workname = @a1workname,
+                        A1TOT      = @A1TOT,
+                        A1TO1 = @A1TO1, A1TO2 = @A1TO2, A1TO3 = @A1TO3, A1TO4 = @A1TO4, A1TO5 = @A1TO5,
+                        A1TO6 = @A1TO6, A1TO7 = @A1TO7, A1TO8 = @A1TO8, A1TO9 = @A1TO9, A1TO10 = @A1TO10,
+                        A1TO11 = @A1TO11, A1TO12 = @A1TO12, A1TO13 = @A1TO13, A1TO14 = @A1TO14, A1TO15 = @A1TO15,
+                        S1workname = @S1workname,
+                        S1TOT      = @S1TOT,
+                        S1TO1 = @S1TO1, S1TO2 = @S1TO2, S1TO3 = @S1TO3, S1TO4 = @S1TO4, S1TO5 = @S1TO5,
+                        S1TO6 = @S1TO6, S1TO7 = @S1TO7, S1TO8 = @S1TO8, S1TO9 = @S1TO9, S1TO10 = @S1TO10,
+                        S1TO11 = @S1TO11, S1TO12 = @S1TO12, S1TO13 = @S1TO13, S1TO14 = @S1TO14, S1TO15 = @S1TO15
+                    WHERE
+                        xPO = @xPO
+                        AND xNO = @xNO
+                        AND CAST(xDateTime AS DATE) = CAST(@xDateTime AS DATE)
+                        AND ISNULL(xFtyDate, '') = ISNULL(@xFtyDate, '')
+                        AND ISNULL(xBuyer, '') = ISNULL(@xBuyer, '')
+                        AND ISNULL(xMColor, '') = ISNULL(@xMColor, '')
+                        AND ISNULL(xRegion, '') = ISNULL(@xRegion, '');
+                `;
+
+                const result = await request.query(query);
+                return result.rowsAffected[0] || 0;
+            })(item, dateStringOnly);
+
+            if (rowsAffected > 0) {
+                successCount++;
+            } else {
+                notFoundCount++;
+            }
+        }
+
+        res.json({
+            success: true,
+            message: `Berhasil memperbarui A1/S1 pada ${successCount} baris.` + (notFoundCount > 0 ? ` ${notFoundCount} baris dilewati karena belum ada data ERP tersimpan di tanggal ini.` : ''),
+            successCount,
+            notFoundCount
+        });
+    } catch (err) {
+        console.error("Error Upsert A1/S1:", err.message);
+        res.status(500).json({ success: false, message: "Gagal menyimpan data A1/S1: " + err.message });
     }
 };
 
@@ -891,7 +951,7 @@ const deleteKombinasiByRange = async (req, res) => {
 };
 
 module.exports = {
-     upsertKombinasiSelected, deleteKombinasiByRange, 
-     getCombinedKombinasiData, getPrefixAndMarkData, getCombinedKombinasiDataupdate, 
+     upsertKombinasiErp, upsertA1S1Selected, deleteKombinasiByRange,
+     getCombinedKombinasiData, getPrefixAndMarkData, getCombinedKombinasiDataupdate,
      getPrefixAndMarkDataupdate, getLastA1S1Data
 };

@@ -97,7 +97,7 @@ async function getAksesorisPerlengkapan(req, res) {
 
         const query = `
             SELECT 
-                a.sNumber, DATEADD(DAY, 1, a.tglkirim) AS xDate, a.xDate as tgl_kirim_leetex, b.idp, 
+                a.sNumber, a.xDate, b.idp, 
                 b.idp as idp_po,
                 b.kode_benang, b.yarn, 
                 b.warna, b.kode_warna, b.lot, b.qty, b.xkategori

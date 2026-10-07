@@ -11,8 +11,13 @@ const HARGA_BBM_DEFAULT = 10000;
 // tidak masuk akal terlalu irit / indikasi nota tidak wajar), difllag.
 const TOLERANSI_DEVIASI_PERSEN = 20;
 
+// Toleransi selisih dalam Rupiah sebelum dianggap "utang"/"lebih". Tanpa ini,
+// selisih receh (misal Rp 500 gara-gara pembulatan harga/liter) bisa kepampang
+// jadi status "Kurang/Nombok" (utang) padahal secara praktik itu dianggap pas.
+const TOLERANSI_SELISIH_RUPIAH = 5000;
+
 function hitungStatusSelisih(selisih) {
-  if (Number(selisih) === 0) return 'Pas';
+  if (Math.abs(Number(selisih)) <= TOLERANSI_SELISIH_RUPIAH) return 'Pas';
   if (Number(selisih) < 0) return 'Kurang/Nombok'; // biaya realistis > kasbon
   return 'Lebih/Return'; // kasbon > biaya realistis
 }
@@ -96,8 +101,14 @@ async generate(req, res) {
       if (mobil && Number(mobil.rasio_bbm_kml) > 0) efisiensiRating = Number(mobil.rasio_bbm_kml);
     }
 
-    // ---- 2. LITER TERPAKAI BERDASARKAN JARAK (ESTIMASI KONSUMSI) ----
-    const estimasiLiterTerpakai = Number(booking.estimasi_bbm_terpakai || 0);
+    // ---- 2. LITER TERPAKAI: PRIORITASKAN DATA TANGKI ASLI, BUKAN ESTIMASI JARAK ----
+    // estimasiLiterTerpakaiJarak = tebakan DI AWAL trip (km rencana x rasio efisiensi),
+    // ini cuma perkiraan kasar dan BUKAN kondisi fisik BBM yang sebenarnya.
+    // literTerpakaiTangki = konsumsi BBM SUNGGUHAN berdasarkan selisih tangki asli
+    // (sisa awal + yang dibeli - sisa akhir). Ini angka yang dipercaya utk biaya,
+    // karena kalau tangki cuma turun 2 liter, driver memang cuma pakai 2 liter,
+    // berapa pun estimasi jarak di awal bilang.
+    const estimasiLiterTerpakaiJarak = Number(booking.estimasi_bbm_terpakai || 0);
 
     // ---- 3. NOTA BBM YANG DIBELI DRIVER ----
     const totalLiterDibeli = Number(
@@ -106,6 +117,19 @@ async generate(req, res) {
     const totalBiayaAktual = Number(
       await BookingFuelLog.sum('total_biaya', { where: { booking_id: booking.id }, transaction: t }) || 0
     );
+
+    // Data tangki dianggap valid kalau pos keluar & pos masuk sama-sama mengisi
+    // sisa BBM (bukan default 0 krn belum diisi petugas pos).
+    const dataTangkiValid = booking.sisa_bbm_awal !== null && booking.sisa_bbm_awal !== undefined
+      && booking.sisa_bbm_akhir !== null && booking.sisa_bbm_akhir !== undefined;
+
+    const literTerpakaiTangki = dataTangkiValid
+      ? Math.max(0, parseFloat((sisaBbmAwal + totalLiterDibeli - sisaBbmAkhir).toFixed(2)))
+      : null;
+
+    // Sumber utama biaya: data tangki asli. Estimasi jarak cuma fallback kalau
+    // pos keluar/masuk belum sempat catat sisa BBM.
+    const estimasiLiterTerpakai = literTerpakaiTangki !== null ? literTerpakaiTangki : estimasiLiterTerpakaiJarak;
 
     // ---- 4. DETEKSI ANOMALI & KECURANGAN BBM ----
     // Ex: Driver baru jalan <= 15 KM tapi klaim isi BBM > 10 Liter (Anomali Fulltank Jarak Pendek)
@@ -117,18 +141,31 @@ async generate(req, res) {
       catatanAnomali.push(`Pengisian ${totalLiterDibeli}L pada jarak sangat pendek (${totalKm} km).`);
     }
 
-    // Ex: Neraca BBM tidak klop (Jumlah liter dibeli tidak sebanding dengan sisa tanki akhir)
-    const teoretisSisaAkhir = sisaBbmAwal + totalLiterDibeli - estimasiLiterTerpakai;
-    if (totalLiterDibeli > 0 && Math.abs(sisaBbmAkhir - teoretisSisaAkhir) > 5) {
-      isAnomaliIsiBbm = true;
-      catatanAnomali.push(`Indikasi ketidaksesuaian sisa BBM akhir dengan nota pengisian.`);
+    // Ex: Konsumsi tangki asli meleset jauh dari estimasi jarak di awal trip
+    // (indikasi salah catat sisa BBM di pos, atau kebocoran/penyalahgunaan BBM).
+    // Ini murni flag utk ditinjau, TIDAK mengubah biaya yang dipakai di settlement.
+    if (dataTangkiValid && estimasiLiterTerpakaiJarak > 0) {
+      const selisihLiterVsEstimasiJarak = Math.abs(literTerpakaiTangki - estimasiLiterTerpakaiJarak);
+      if (selisihLiterVsEstimasiJarak > 5) {
+        isAnomaliIsiBbm = true;
+        catatanAnomali.push(`Konsumsi tangki aktual (${literTerpakaiTangki}L) berbeda jauh dari estimasi jarak awal (${estimasiLiterTerpakaiJarak}L).`);
+      }
     }
 
     // ---- 5. STATUS AUDIT BBM ----
+    // Basis efisiensi PRIORITASKAN konsumsi tangki real (literTerpakaiTangki),
+    // bukan cuma liter yang dibeli. Kalau driver tidak isi BBM sama sekali
+    // tapi data tangki valid (sisa awal & akhir tercatat), tangki tetap
+    // menunjukkan BBM yang benar-benar terpakai (mis. 45L -> 44L = 1L),
+    // dan itu HARUS dihitung sebagai efisiensi aktual, bukan dianggap
+    // "Belum Ada Data" hanya karena tidak ada nota pembelian.
+    // totalLiterDibeli tetap dipakai sebagai fallback kalau data tangki
+    // tidak valid (pos keluar/masuk belum catat sisa BBM).
     let efisiensiAktual = null;
     let deviasiPersen = null;
-    if (totalLiterDibeli > 0 && totalKm > 0) {
-      efisiensiAktual = parseFloat((totalKm / totalLiterDibeli).toFixed(2));
+    const literUntukEfisiensi = literTerpakaiTangki !== null ? literTerpakaiTangki : totalLiterDibeli;
+    if (literUntukEfisiensi > 0 && totalKm > 0) {
+      efisiensiAktual = parseFloat((totalKm / literUntukEfisiensi).toFixed(2));
       deviasiPersen = parseFloat((((efisiensiAktual - efisiensiRating) / efisiensiRating) * 100).toFixed(2));
     }
 
@@ -138,10 +175,23 @@ async generate(req, res) {
     }
 
     // ---- 6. KALKULASI FINANSIAL ----
+    // Biaya BBM yang MASUK ke total_biaya_realistis HARUS berdasarkan nota yang
+    // benar-benar di-input driver. Kalau driver tidak isi BBM sama sekali
+    // (mobil berangkat sudah full, sampai tujuan sisa masih cukup), maka
+    // totalLiterDibeli = 0 dan biaya BBM = Rp 0 — TITIK. Tidak boleh diganti
+    // pakai estimasi jarak, karena driver tidak keluar uang sepeser pun buat
+    // BBM. Kalau estimasi yang dipaksa masuk, perusahaan seolah "berutang"
+    // BBM yang sebenarnya tidak pernah dibeli/dibayar driver — ini yang bikin
+    // status "utang" jadi tidak masuk akal.
+    //
+    // Estimasi biaya tersirat (estimasiBiayaTersirat) TETAP dihitung & disimpan,
+    // tapi HANYA sebagai referensi/audit (buat bandingin sama nota kalau driver
+    // isi BBM), bukan komponen yang menambah total_biaya_realistis.
     const hargaRata2 = await getHargaRata2BbmPerLiter(booking.mobil_id, t);
     const estimasiBiayaTersirat = parseFloat((estimasiLiterTerpakai * hargaRata2).toFixed(2));
 
-    const biayaBbmUntukTotal = totalLiterDibeli > 0 ? totalBiayaAktual : estimasiBiayaTersirat;
+    // Biaya BBM realistis = SELALU nota aktual. 0 kalau driver tidak isi BBM.
+    const biayaBbmUntukTotal = totalBiayaAktual;
     const totalBiayaStops = await BookingStop.sum('pengeluaran', { where: { booking_id: booking.id }, transaction: t }) || 0;
     const totalBiaya = Number(biayaBbmUntukTotal) + Number(totalBiayaStops);
 
@@ -179,7 +229,7 @@ async generate(req, res) {
         if (driver && driver.email) driverEmail = driver.email;
       }
 
-      const emailTujuan = ['Ga@tlsi.co.id', 'finance@tlsi.co.id', 'manager@tlsi.co.id'];
+      const emailTujuan = ['tlsiweb82@gmail.com', 'tlsiweb83@gmail.com'];
       if (driverEmail) emailTujuan.push(driverEmail);
 
       const subject = `Laporan Settlement BBM & Kasbon: ${booking.kode_booking}`;
@@ -201,6 +251,20 @@ async generate(req, res) {
     return res.status(500).json({ success: false, message: error.message });
   }
 },
+
+  // DELETE /settlement/:id
+  // Boleh dihapus kapan saja, termasuk yang sudah 'Completed'.
+  async hapus(req, res) {
+    try {
+      const settlement = await BookingSettlement.findByPk(req.params.id);
+      if (!settlement) return res.status(404).json({ success: false, message: 'Settlement tidak ditemukan' });
+
+      await settlement.destroy();
+      return res.status(200).json({ success: true, message: 'Settlement berhasil dihapus' });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  },
 
   // PATCH /settlement/:id/selesaikan
   // body: { catatan }

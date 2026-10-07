@@ -220,11 +220,63 @@ const getPelengkapAkumTotalHistory = async (req, res) => {
   }
 };
 
+// 7. GET DETAIL DATES: Mengambil riwayat tanggal & qty inputan per xMark (Kecuali Qty = 0)
+const getPelengkapAkumDetailDates = async (req, res) => {
+  try {
+    const { xMark, kategoridept } = req.query;
+    const pool = await poolPromise;
+    const request = pool.request();
+
+    let query = `
+      SELECT 
+        ISNULL(RTRIM(LTRIM([xMark])), '') AS [xMark], 
+        ISNULL(RTRIM(LTRIM([kategoridept])), '') AS [kategoridept], 
+        CAST([xDateTime] AS DATE) AS [tgl_input],
+        [xDateTime],
+        ISNULL([qty], 0) AS [qty],
+        [gedung],
+        [xLevel]
+      FROM [pelengkappoakumperdept]
+      WHERE ISNULL([qty], 0) <> 0
+    `;
+
+    // Filter opsional jika xMark dikirim dari Frontend
+    if (xMark) {
+      request.input("xMark", sql.VarChar, String(xMark).trim());
+      query += ` AND ISNULL(RTRIM(LTRIM([xMark])), '') = @xMark`;
+    }
+
+    // Filter opsional jika kategoridept dikirim dari Frontend
+    if (kategoridept) {
+      request.input("kategoridept", sql.VarChar, String(kategoridept).trim());
+      query += ` AND ISNULL(RTRIM(LTRIM([kategoridept])), '') = @kategoridept`;
+    }
+
+    query += ` ORDER BY [xMark], [kategoridept], [xDateTime] ASC`;
+
+    const result = await request.query(query);
+
+    res.json({
+      success: true,
+      total_data: result.recordset.length,
+      data: result.recordset
+    });
+  } catch (err) {
+    console.error("Error Detail Dates Akum:", err.message);
+    res.status(500).json({ 
+      success: false, 
+      message: "Gagal memuat detail tanggal akumulasi", 
+      error: err.message 
+    });
+  }
+};
+
 module.exports = {
   getPelengkapAkumPerDept,
   getPelengkapTurunLainLainHariIni,
   getPelengkapTurunLainLainAkum,
   upsertPelengkapAkumPerDept,
   deletePelengkapAkumPerDept,
-  getPelengkapAkumTotalHistory
+  getPelengkapAkumTotalHistory,
+  getPelengkapAkumDetailDates
 };

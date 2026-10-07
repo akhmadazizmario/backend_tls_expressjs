@@ -38,6 +38,56 @@ const getKombinasiProd = async (req, res) => {
     }
 };
 
+// const getPrefixAndMarkData = async (pool) => {
+//   const query = `
+//     WITH Data AS (
+//     SELECT 
+//         LEFT(p.xPO, CHARINDEX('-', p.xPO + '-') - 1) AS xPOPrefix,
+//         LEFT(et.xOKUser, CHARINDEX('-', et.xOKUser + '-') - 1) AS xMarkPrefix,
+//         MAX(
+//             CASE 
+//                 WHEN NULLIF(LEFT(et.xOKUser, CHARINDEX('-', et.xOKUser + '-') - 1), '') IS NOT NULL
+//                 THEN LEFT(et.xOKUser, CHARINDEX('-', et.xOKUser + '-') - 1)
+//                 ELSE LEFT(p.xPO, CHARINDEX('-', p.xPO + '-') - 1)
+//             END
+//         ) AS xMark
+//     FROM pt_prod p
+//     INNER JOIN et_shipment et
+//         ON p.rShip_ID = et.sID
+//     WHERE p.sStatus = 6
+//       AND p.xIsDone = 0
+//       AND NOT (
+//           LEFT(p.xPO, CHARINDEX('-', p.xPO + '-') - 1) = '521252'
+//           AND RIGHT(p.xPO, 1) = 'B'
+//       )
+//     GROUP BY
+//         LEFT(p.xPO, CHARINDEX('-', p.xPO + '-') - 1),
+//         LEFT(et.xOKUser, CHARINDEX('-', et.xOKUser + '-') - 1)
+// )
+// SELECT
+//     d.*,
+//     pf.gedung
+// FROM Data d
+// LEFT JOIN (
+//     SELECT xMark, gedung
+//     FROM (
+//         SELECT
+//             xMark,
+//             gedung,
+//             ROW_NUMBER() OVER (
+//                 PARTITION BY xMark
+//                 ORDER BY xDateTime DESC
+//             ) AS rn
+//         FROM pelengkappofinishing
+//     ) a
+//     WHERE rn = 1
+// ) pf
+// ON d.xMark = pf.xMark;
+//   `;
+//   const result = await pool.request().query(query);
+//   return result.recordset;
+// };
+
 module.exports = {
     getKombinasiProd
 };

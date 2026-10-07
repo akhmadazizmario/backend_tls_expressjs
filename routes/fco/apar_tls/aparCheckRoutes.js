@@ -21,13 +21,6 @@ router.get('/export-excel', controller.exportExcel);
 router.get('/export-pdf', controller.exportPDF);
 
 router.get('/:apar_id/:tanggal', controller.detail);
-
-router.get('/apar/:apar_id/info', controller.getAparInfo);
-router.get('/apar/:apar_id/last-check', controller.getLastCheckDate);
-router.get('/apar/:apar_id/check-dates', controller.getCheckDates);
-router.get('/apar/:apar_id/rekap/:tanggal', controller.getRekapByTanggal);
-
-
 router.delete('/:apar_id/:tanggal', controller.deleteByAparTanggal);
 
 

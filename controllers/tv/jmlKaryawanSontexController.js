@@ -4,7 +4,8 @@ const cron = require("node-cron");
 const { Op } = require("sequelize");
 
 /* =====================================================
-            HITUNG JUMLAH KARYAWAN SONTEX (NON STICK)
+   HITUNG JUMLAH KARYAWAN SOOM SONTEX (NON STICK)
+   SNAPSHOT SAAT INI (UNTUK HARI INI SAJA)
 ===================================================== */
 async function fetchSontexCount(pool) {
   const result = await pool.request().query(`
@@ -19,29 +20,24 @@ async function fetchSontexCount(pool) {
       AND m.xGroup NOT LIKE 'SOOM SONTEX STICK%'
   `);
 
-  return Number(result.recordset?.[0]?.total || 0);
+  return Number(result.recordset[0]?.total || 0);
 }
 
 /* =====================================================
-          SYNC SNAPSHOT HARI INI (SAFE MODE)
+   SYNC DATA HARI INI SAJA
 ===================================================== */
 async function syncJmlKaryawanSontex() {
   const pool = await hrPoolPromise;
-  const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+
+  const today = new Date().toISOString().split("T")[0];
 
   // 1️⃣ hitung snapshot hari ini
   const totalToday = await fetchSontexCount(pool);
 
-  // 🛡️ GUARD #1 — hasil tidak valid
-  if (totalToday < 0) {
-    console.warn("[SONTEX] Invalid total, skip sync (SAFE MODE)");
-    return;
-  }
-
   const transaction = await sequelize.transaction();
 
   try {
-    // 2️⃣ UPSERT HARI INI
+    // 2️⃣ UPSERT HANYA 1 BARIS (HARI INI)
     await JmlKaryawanSontex.upsert(
       {
         xDate: today,
@@ -50,19 +46,12 @@ async function syncJmlKaryawanSontex() {
       { transaction }
     );
 
-    // 3️⃣ SIMPAN DATA 30 HARI TERAKHIR
+    // 3️⃣ JAGA DATA CUMA 8 HARI (ROLLING)
     const keepDates = [];
     for (let i = 0; i < 30; i++) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      keepDates.push(d.toLocaleDateString("en-CA"));
-    }
-
-    // 🛡️ GUARD #2 — proteksi delete
-    if (!keepDates.length) {
-      console.warn("[SONTEX] keepDates empty, skip delete (SAFE MODE)");
-      await transaction.commit();
-      return;
+      keepDates.push(d.toISOString().split("T")[0]);
     }
 
     await JmlKaryawanSontex.destroy({
@@ -75,16 +64,15 @@ async function syncJmlKaryawanSontex() {
     });
 
     await transaction.commit();
-    console.log(`[SONTEX] Sync OK | ${today} = ${totalToday}`);
+    console.log(`[SONTEX] Sync success | ${today} = ${totalToday}`);
   } catch (err) {
     await transaction.rollback();
-    console.error("[SONTEX] Sync FAILED", err);
     throw err;
   }
 }
 
 /* =====================================================
-            MYSQL DISTRIBUTED LOCK (AMAN PM2)
+   DISTRIBUTED LOCK (AMAN PM2 / MULTI INSTANCE)
 ===================================================== */
 async function runWithLock() {
   const [lock] = await sequelize.query(
@@ -110,22 +98,16 @@ async function runWithLock() {
 }
 
 /* =====================================================
-            CRON JOB (12 JAM SEKALI)      
+   CRON JAM 05:00 PAGI
 ===================================================== */
 function startAutoSyncSontex() {
-  // sync sekali saat server start
+  // jalan sekali saat server start
   runWithLock();
 
-  // tiap 12 jam (00:00 & 12:00 WIB)
-  cron.schedule(
-    "0 */12 * * *",
-    async () => {
-      await runWithLock();
-    },
-    {
-      timezone: "Asia/Jakarta"
-    }
-  );
+  // setiap jam 05:00 pagi
+  cron.schedule("0 5 * * *", async () => {
+    await runWithLock();
+  });
 }
 
 module.exports = {

@@ -32,8 +32,36 @@ exports.getById = async (req, res) => {
   }
 };
 
+// ➕ CREATE data baru
+// exports.create = async (req, res) => {
+//   try {
+//     const { name, no_kp } = req.body;
 
-// CREATE data baru (dengan Validasi Akhir ke HRDB)
+//     if (!name || !no_kp) {
+//       return res.status(400).json({ message: "Field name dan no_kp wajib diisi." });
+//     }
+
+//     // Simpan form ke tabel pkb_downloads
+//     const newDownload = await PkbDownload.create({ name, no_kp });
+
+//     // Ambil semua file PKB yang tersedia (dari model filepkb)
+//     const files = await Filedownloadpkb.findAll({
+//       attributes: ["id", "file", "createdAt"],
+//       order: [["createdAt", "DESC"]],
+//     });
+
+//     res.status(201).json({
+//       message: "Data berhasil disimpan. Silakan pilih file untuk diunduh.",
+//       form: newDownload,
+//       files,
+//     });
+//   } catch (err) {
+//     console.error("❌ Gagal tambah data:", err);
+//     res.status(500).json({ message: "Gagal menyimpan data." });
+//   }
+// };
+
+// ➕ CREATE data baru (dengan Validasi Akhir ke HRDB)
 exports.create = async (req, res) => {
     try {
         const { name, no_kp } = req.body;
@@ -258,52 +286,52 @@ exports.getVisitorCount = async (req, res) => {
 
 // 🆕 VALIDASI NIK/KP dan Ambil Nama Karyawan
 exports.validateNik = async (req, res) => {
-  try {
-   const { no_kp } = req.body; // Menerima Nomor KP (NIK) dari frontend
+  try {
+    const { no_kp } = req.body; // Menerima Nomor KP (NIK) dari frontend
 
-   if (!no_kp) {
-     return res.status(400).json({ message: "Nomor KP (NIK) wajib diisi." });
-   }
+    if (!no_kp) {
+      return res.status(400).json({ message: "Nomor KP (NIK) wajib diisi." });
+    }
 
-   // Kueri SQL yang dimodifikasi untuk validasi NIK
-   const sqlQuery = `
-      SELECT TOP 1
-         m.xNo AS NIK_Karyawan,
-         m.xName AS Nama_Karyawan
-      FROM
-         ht_empl AS m WITH(NOLOCK)
-      INNER JOIN
-         hv_dept AS d WITH(NOLOCK) ON d.sID = m.rDept_ID
-      INNER JOIN
-         hv_job AS j WITH(NOLOCK) ON j.sID = m.rJob_ID
-      INNER JOIN
-         ht_empl_pact AS p WITH(NOLOCK) ON p.mID = m.sID
-      WHERE
-         m.xNo = @NIK_INPUT
-         AND m.xDimis BETWEEN 1 AND 10 
-         AND p.xIsDef = 1
-         AND (
-            p.xEDate >= GETDATE() 
-            OR p.xIsLong = 1
-         );
-   `;
+    // Kueri SQL yang dimodifikasi untuk validasi NIK
+    const sqlQuery = `
+        SELECT TOP 1
+            m.xNo AS NIK_Karyawan,
+            m.xName AS Nama_Karyawan
+        FROM
+            ht_empl AS m WITH(NOLOCK)
+        INNER JOIN
+            hv_dept AS d WITH(NOLOCK) ON d.sID = m.rDept_ID
+        INNER JOIN
+            hv_job AS j WITH(NOLOCK) ON j.sID = m.rJob_ID
+        INNER JOIN
+            ht_empl_pact AS p WITH(NOLOCK) ON p.mID = m.sID
+        WHERE
+            m.xNo = @NIK_INPUT
+            AND m.xDimis BETWEEN 1 AND 10 
+            AND p.xIsDef = 1
+            AND (
+                p.xEDate >= GETDATE() 
+                OR p.xIsLong = 1
+            );
+    `;
 
-   // Asumsi Anda menggunakan library MSSQL dan passing parameter @NIK_INPUT
-   const result = await db_hr.queryMSSQL3(sqlQuery, { NIK_INPUT: no_kp }); // Sesuaikan dengan fungsi mssql3.js Anda
+    // Asumsi Anda menggunakan library MSSQL dan passing parameter @NIK_INPUT
+    const result = await db_hr.queryMSSQL3(sqlQuery, { NIK_INPUT: no_kp }); // Sesuaikan dengan fungsi mssql3.js Anda
 
-   if (result.length > 0) {
-      // Data ditemukan
-      const employeeData = result[0];
-      return res.json({
-         message: "Data karyawan ditemukan.",
-         nama: employeeData.Nama_Karyawan // Mengembalikan Nama Karyawan
-      });
-   } else {
-      // Data tidak ditemukan
-      return res.status(404).json({ message: "NIK/Nomor KP tidak valid atau data karyawan tidak aktif/kontrak habis." });
-   }
-  } catch (err) {
-   console.error("❌ Gagal validasi NIK:", err);
-   res.status(500).json({ message: "Terjadi kesalahan pada server HRDB." });
-  }
+    if (result.length > 0) {
+        // Data ditemukan
+        const employeeData = result[0];
+        return res.json({
+            message: "Data karyawan ditemukan.",
+            nama: employeeData.Nama_Karyawan // Mengembalikan Nama Karyawan
+        });
+    } else {
+        // Data tidak ditemukan
+        return res.status(404).json({ message: "NIK/Nomor KP tidak valid atau data karyawan tidak aktif/kontrak habis." });
+    }
+  } catch (err) {
+    console.error("❌ Gagal validasi NIK:", err);
+    res.status(500).json({ message: "Terjadi kesalahan pada server HRDB." });
+  }
 };

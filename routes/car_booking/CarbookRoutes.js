@@ -4,11 +4,12 @@ const router = require('express').Router();
 const mobilTlsController = require('../../controllers/car_booking/mobilTlsController');
 const daftarTempatTujuanController = require('../../controllers/car_booking/daftarTempatTujuanController');
 const servisKendaraanController = require('../../controllers/car_booking/servisKendaraanController');
-const bookingController = require('../../controllers/car_booking/bookingController');
+const bookingController = require('../../controllers/car_booking/Bookingcontroller');
 const bookingStopController = require('../../controllers/car_booking/bookingStopController');
 const bookingAttachmentController = require('../../controllers/car_booking/bookingAttachmentController');
 const bookingFuelLogController = require('../../controllers/car_booking/bookingFuelLogController');
 const bookingSettlementController = require('../../controllers/car_booking/bookingSettlementController');
+const uploadCarbook = require('../../middleware/uploadCarbook'); // sesuaikan jumlah '../' dengan lokasi folder routes kamu
 
 /* =========================================================
  * MASTER DATA: MOBIL TLS
@@ -44,6 +45,8 @@ router.delete('/servis/:id', servisKendaraanController.remove);
  * ========================================================= */
 router.get('/booking', bookingController.getAll);
 router.get('/booking/:id', bookingController.getById);
+router.get('/booking/by-kode/:kode_booking', bookingController.getByKode);
+router.get('/booking/:id/surat-jalan', bookingController.getSuratJalan);
 router.post('/booking', bookingController.create);
 router.put('/booking/:id', bookingController.update);
 router.delete('/booking/:id', bookingController.remove);
@@ -55,6 +58,7 @@ router.patch('/booking/:id/manager-approval', bookingController.managerApproval)
 router.patch('/booking/:id/checkpoint-out', bookingController.checkpointOut);
 router.patch('/booking/:id/checkpoint-in', bookingController.checkpointIn);
 router.patch('/booking/:id/driver-payout', bookingController.driverPayout);
+router.patch('/booking/:id/return-time', bookingController.updateReturnTime);
 
 /* =========================================================
  * BOOKING STOPS (perhentian selama perjalanan)
@@ -68,7 +72,7 @@ router.delete('/stops/:id', bookingStopController.remove);
  * BOOKING ATTACHMENTS (foto bukti)
  * ========================================================= */
 router.get('/booking/:bookingId/attachments', bookingAttachmentController.getAllByBooking);
-router.post('/booking/:bookingId/attachments', bookingAttachmentController.create);
+router.post( '/booking/:bookingId/attachments', uploadCarbook.array('foto', 10), bookingAttachmentController.create);
 router.delete('/attachments/:id', bookingAttachmentController.remove);
 
 /* =========================================================
@@ -85,5 +89,6 @@ router.delete('/fuel-logs/:id', bookingFuelLogController.remove);
 router.get('/booking/:bookingId/settlement', bookingSettlementController.getByBooking);
 router.post('/booking/:bookingId/settlement/generate', bookingSettlementController.generate);
 router.patch('/settlement/:id/selesaikan', bookingSettlementController.selesaikan);
+router.delete('/settlement/:id', bookingSettlementController.hapus);
 
 module.exports = router;

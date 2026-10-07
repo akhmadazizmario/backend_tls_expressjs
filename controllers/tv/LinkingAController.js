@@ -29,6 +29,7 @@ async function getAllData() {
 
 
 
+
 // ======================================================
 // 2. get_summary()
 // ======================================================
@@ -100,7 +101,7 @@ exports.getSummary = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
- 
+
 
 // ======================================================
 // 3. get_top_5()
@@ -269,7 +270,7 @@ exports.getSummaryAllLines = async (req, res) => {
             .input("seDate", sql.VarChar, seDate)
             .input("pGroup", sql.VarChar, pGroup)
             .input("pDeptID", sql.Int, pDeptID)
-            .execute("ltx_Sp_Target_Person12");
+            .execute("ltx_Sp_Target_Person");
 
         const data = result.recordset || [];
 

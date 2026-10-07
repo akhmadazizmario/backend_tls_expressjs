@@ -2,11 +2,9 @@ const express = require("express");
 const router = express.Router();
 const targetController = require("../../controllers/target/targetController");
 
-
 // Endpoint baru
 router.get("/linking-scanbarcode", targetController.getIssueLinking);
 // Endpoint baru
-router.get("/po-laporantarget", targetController.getTargetPenerimaanPO);
 router.get("/linking-scanbarcode-canceli", targetController.getCancelLinking);
 router.get("/linking-scanbarcode-receive", targetController.getTargetReceiveLinkingSontek);
 router.get("/linking-scanbarcode-transfer", targetController.getTargetTransferTLSI);

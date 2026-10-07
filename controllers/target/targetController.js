@@ -131,7 +131,6 @@ exports.getIssueLinking = async (req, res) => {
   }
 };
 
-
 // 📘 GET TARGET ISSUE LINKING DATA
 exports.getCancelLinking = async (req, res) => {
   try {
@@ -257,6 +256,7 @@ exports.getTargetTransferTLSI = async (req, res) => {
     });
   }
 };
+
 
 
 // 📘 DOWNLOAD EXCEL SESUAI FILTER TANGGAL
@@ -549,59 +549,3 @@ exports.getProd004A = async (req, res) => {
     });
   }
 };
-
-
-
-// ======================================================
-// GET TARGET PENERIMAAN PO (PERSINGKAT DATA)
-// ======================================================
-
-exports.getTargetPenerimaanPO = async (req, res) => {
-    try {
-        const pool = await poolPromise;
-
-        // 1. Ambil tanggal dari Query String
-        const { beginDate, endDate } = req.query;
-        const today = new Date().toISOString().split('T')[0];
-        const pBeginDate = beginDate || today;
-        const pEndDate   = endDate   || today;
-
-        /* ===============================================
-           2️⃣ EKSEKUSI SP (tls_Sp_laporantarget_...)
-        =============================================== */
-        const result = await pool.request()
-            .input("pBeginDate", sql.DateTime, pBeginDate)
-            .input("pEndDate", sql.DateTime, pEndDate)
-            .input("pDeptName", sql.VarChar(80), "TLS Transfer") // Sesuai kebutuhan Dept
-            .input("pIsMaster", sql.Int, 0)
-            .input("pIsDiff", sql.Int, -1)
-            .execute("tls_Sp_laporantarget_penerimaan_PO_prod_03092026");
-
-        const rawData = result.recordset || [];
-
-        /* ===============================================
-           3️⃣ MAPPING / PERSINGKAT DATA (Hanya xMark, PO, Ship Date)
-        =============================================== */
-        const simplifiedData = rawData.map(item => ({
-            xMark: item.xMark,
-            PO: item["PO Number"],      // Mengambil dari alias [PO Number] di SP
-            ShipDate: item["Ship Date"], // Mengambil dari alias [Ship Date] di SP
-            // Tambahkan Order Qty jika diperlukan untuk frontend
-            PO_target: item["PO_target"] 
-        }));
-
-        res.json({
-            status: "success",
-            filter: { pBeginDate, pEndDate },
-            total: simplifiedData.length,
-            data: simplifiedData
-        });
-
-    } catch (err) {
-        console.error("ERROR getTargetPenerimaanPO :", err);
-        res.status(500).json({
-            status: "error",
-            message: "Internal Server Error: " + err.message
-        });
-    }
-}

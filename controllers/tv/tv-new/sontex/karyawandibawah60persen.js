@@ -86,10 +86,11 @@ const getSontexWarning = async (req, res) => {
   try {
     const pool = await poolPromise;
 
-    // ✅ ambil tanggal kemarin
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const sDate = yesterday.toISOString().slice(0, 10);
+    // ✅ Ubah ke tanggal hari ini (sekarang)
+    const today = new Date();
+    // Jika server menggunakan UTC, pastikan formatnya tetap lokal jika perlu, 
+    // tetapi standar ISO slice(0, 10) biasanya sudah cukup untuk format YYYY-MM-DD
+    const sDate = today.toISOString().slice(0, 10);
 
     const result = await pool.request()
       .input("sDate", sql.VarChar(10), sDate)
@@ -101,21 +102,15 @@ const getSontexWarning = async (req, res) => {
     const dataMap = {};
 
     result.recordset
-      .filter(row => Number(row.xTRealRate) < 50 &&   // 🔥 filter utama
-        row.xHour !== null               // 🔥 filter baru (WAJIB)
-      ) // 🔥 filter utama
+      .filter(row => 
+        Number(row.xTRealRate) < 50 &&   // 🔥 filter utama rate < 50%
+        row.xHour !== null               // 🔥 filter jam tidak kosong
+      )
       .forEach(row => {
         const key = row.xEmplCode;
-
         const group = (row.xGroup || "").toUpperCase();
 
-        // 🔥 OPTIONAL: hanya LINE A01–A15 & B01–B15
-        const isValidLine = /^SOOM SONTEX LINE (A|B)(0[1-9]|1[0-5])$/.test(group);
-
-        // 👉 kalau mau aktifkan filter line, pakai ini:
-        // if (!isValidLine) return;
-
-        // 🔥 ambil nilai TERBURUK per karyawan
+        // 🔥 Ambil nilai TERBURUK (paling rendah) per karyawan untuk dilaporkan
         if (!dataMap[key] || Number(row.xTRealRate) < dataMap[key].xTRealRate) {
           dataMap[key] = {
             xDeptName: row.xDeptName,
@@ -125,8 +120,6 @@ const getSontexWarning = async (req, res) => {
             xEmplCode: row.xEmplCode,
             xEmplName: row.xEmplName,
             xGroup: row.xGroup,
-            // xWorkName: row.xWorkName,
-            // xPO: row.xPO,
             xQty: row.xQty,
             xRealRate: Number(row.xRealRate),
             xTRealRate: Number(row.xTRealRate),
@@ -135,12 +128,13 @@ const getSontexWarning = async (req, res) => {
         }
       });
 
-    // 🔥 convert + sort
+    // 🔥 convert ke array + sort dari yang terendah
     const data = Object.values(dataMap)
       .sort((a, b) => a.xTRealRate - b.xTRealRate);
 
     res.json({
       success: true,
+      today: sDate, // Tambahan info tanggal hari ini di response
       total: data.length,
       data
     });
